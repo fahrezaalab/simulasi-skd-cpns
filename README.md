@@ -191,3 +191,7 @@ Panduan lengkap menyusul di Tahap 9.
 - 8 paket: Full Test (80 soal) dan 7 latihan. Skor bawaan benar 5, salah 0, kosong 0 (maksimum 400); admin mengubahnya di `/admin/skb` tanpa memengaruhi SKD.
 - Soal bukan soal ujian asli dan tidak disalin dari bank soal mana pun. Sumber acuan hanya topik dan gaya umum.
 - Setelah menarik cabang ini jalankan `npm run db:setup` (migrasi 0003 + seed).
+
+## Peningkatan soal SKD (HOTS)
+
+Seluruh 30 soal TWK dan 27 dari 35 soal TIU (verbal, silogisme, analitis, numerik, deret angka, logika) ditulis ulang menjadi soal kasus/penalaran multilangkah; analogi, figural, dan soal TKP (yang sudah berbentuk situasi) dipertahankan. Kode soal tetap sama, sehingga paket dan riwayat hasil tidak berubah, tetapi isi pembahasan lama mengikuti soal terbaru. Semua soal original, bukan soal ujian asli. Jalankan `npm run db:seed` untuk memperbarui basis data (tanpa migrasi).

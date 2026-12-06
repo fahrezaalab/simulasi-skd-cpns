@@ -1,0 +1,100 @@
+import type { KeyedSeed } from "./types";
+
+type Row = [topic: string, diff: KeyedSeed["diff"], q: string, correct: string, wrongs: [string, string, string, string], explain: string, tips: string];
+type Fixed = [topic: string, diff: KeyedSeed["diff"], q: string, options: [string, string, string, string, string], key: 0 | 1 | 2 | 3 | 4, explain: string, tips: string];
+
+/** Soal TIU bergaya HOTS (penalaran multilangkah, kesimpulan, dan analisis) yang menggantikan topik terkait. Original. */
+export const tiuHots: (Row | Fixed)[] = [
+  // ---- Kemampuan verbal (5)
+  ["kemampuan-verbal", "sedang", "Bacalah paragraf berikut.\n\nDigitalisasi layanan publik sering dianggap selesai ketika formulir kertas diganti formulir daring. Padahal, bila alur persetujuan tetap berlapis dan data antarinstansi tidak terhubung, warga hanya memindahkan antrean dari loket ke layar. Perbaikan sesungguhnya menuntut penyederhanaan proses dan integrasi data.\n\nGagasan utama paragraf tersebut adalah ....",
+    "digitalisasi layanan publik harus disertai penyederhanaan proses dan integrasi data", ["formulir kertas lebih baik daripada formulir daring", "antrean di loket tidak dapat dihilangkan", "warga enggan memakai layanan daring", "data antarinstansi sebaiknya tidak dihubungkan"],
+    "Paragraf mengkritik digitalisasi yang hanya mengubah medium, lalu menegaskan bahwa perbaikan nyata membutuhkan penyederhanaan proses dan integrasi data.", "Gagasan utama biasanya ada pada kalimat penutup yang menyimpulkan kritik atau solusi."],
+  ["kemampuan-verbal", "sulit", "Berdasarkan paragraf pada soal sebelumnya (digitalisasi layanan publik), simpulan yang paling sahih adalah ....",
+    "mengganti medium tanpa memperbaiki proses tidak otomatis meningkatkan kualitas layanan", ["layanan daring selalu lebih lambat daripada loket", "integrasi data tidak berpengaruh terhadap waktu layanan", "warga sebaiknya tetap memakai formulir kertas", "penyederhanaan proses hanya perlu untuk layanan luring"],
+    "Paragraf tidak menyatakan layanan daring buruk; yang dikritik adalah perubahan medium tanpa perubahan proses. Pilihan lain melampaui isi teks.", "Pilih simpulan yang didukung teks, bukan opini tambahan."],
+  ["kemampuan-verbal", "sedang", "Pimpinan meminta strategi yang ADAPTIF terhadap perubahan regulasi. Kata ADAPTIF dalam kalimat tersebut paling tepat bermakna ....",
+    "mudah menyesuaikan diri", ["tegas dan tidak berubah", "rumit dan berlapis", "murah dan sederhana", "rahasia dan tertutup"],
+    "Adaptif berarti mampu menyesuaikan diri dengan perubahan lingkungan atau keadaan.", "Substitusikan pilihan ke dalam kalimat untuk menguji makna."],
+  ["kemampuan-verbal", "sedang", "Antonim kata AKUNTABEL dalam konteks pengelolaan anggaran adalah ....",
+    "tidak dapat dipertanggungjawabkan", ["dapat dipercaya", "hemat", "tertib", "terbuka"],
+    "Akuntabel berarti dapat dipertanggungjawabkan; lawannya adalah tidak dapat dipertanggungjawabkan.", "Cari lawan makna pada konteks yang sama, bukan sekadar kata yang berbeda."],
+  ["kemampuan-verbal", "sulit", "Hasil survei menyebut 70% warga puas pada layanan, tetapi 40% dari warga yang puas itu menilai waktu tunggu terlalu lama. Simpulan yang pasti benar adalah ....",
+    "sebagian warga yang puas tetap menilai waktu tunggu terlalu lama", ["semua warga menilai waktu tunggu terlalu lama", "warga yang tidak puas menilai waktu tunggu cepat", "waktu tunggu tidak memengaruhi kepuasan", "seluruh warga yang puas menilai waktu tunggu wajar"],
+    "Sebagian (40%) dari warga yang puas menilai waktu tunggu terlalu lama. Pernyataan lain tidak didukung data.", "Perhatikan himpunan yang dirujuk persentase: 40% dari yang puas, bukan dari seluruh warga."],
+
+  // ---- Silogisme (4)
+  ["silogisme", "sedang", "Semua analis data mahir SQL. Sebagian pegawai bidang statistik adalah analis data. Simpulan yang pasti benar adalah ....",
+    "sebagian pegawai bidang statistik mahir SQL", ["semua pegawai bidang statistik mahir SQL", "tidak ada pegawai bidang statistik yang mahir SQL", "semua yang mahir SQL adalah analis data", "semua analis data bekerja di bidang statistik"],
+    "Sebagian pegawai statistik termasuk analis data, dan semua analis data mahir SQL, jadi sebagian pegawai statistik mahir SQL.", "Gambar diagram Venn untuk memeriksa tiap simpulan."],
+  ["silogisme", "sulit", "Tidak ada pegawai honorer yang berhak cuti besar. Semua pegawai Unit A berhak cuti besar. Simpulan yang pasti benar adalah ....",
+    "tidak ada pegawai honorer yang bekerja di Unit A", ["semua pegawai Unit A adalah honorer", "sebagian pegawai honorer bekerja di Unit A", "tidak ada pegawai Unit A yang berhak cuti besar", "semua pegawai yang bukan honorer bekerja di Unit A"],
+    "Pegawai Unit A berhak cuti besar, sedangkan honorer tidak berhak, sehingga himpunan Unit A dan honorer tidak beririsan.", "Premis negatif universal membuat dua himpunan terpisah."],
+  ["silogisme", "sedang", "Jika dokumen lengkap, maka izin diproses. Izin tidak diproses. Simpulan yang sahih adalah ....",
+    "dokumen tidak lengkap", ["dokumen lengkap", "izin pasti ditolak", "izin diproses jika dokumen tidak lengkap", "dokumen belum diperiksa"],
+    "Modus tollens: dari p→q dan ¬q diperoleh ¬p. Karena izin tidak diproses, dokumen pasti tidak lengkap.", "p→q dan ¬q berarti ¬p."],
+  ["silogisme", "sulit", "Semua server dipantau. Semua yang dipantau tercatat di log. Sebagian yang tercatat di log diaudit. Simpulan yang pasti benar adalah ....",
+    "semua server tercatat di log", ["semua server diaudit", "sebagian server diaudit", "semua yang tercatat di log adalah server", "tidak ada server yang diaudit"],
+    "Server dipantau, dan yang dipantau tercatat di log, jadi semua server tercatat di log. Hubungan dengan audit tidak pasti.", "Jangan memperluas simpulan melampaui premis."],
+
+  // ---- Analitis (4)
+  ["analitis", "sedang", "Lima pegawai (P, Q, R, S, T) duduk berjajar dari kiri ke kanan. S di ujung kanan. T tepat di kiri P. Q tepat di kiri R. Q tidak di posisi paling kiri. Siapa yang duduk di tengah?",
+    "Q", ["P", "R", "S", "T"],
+    "S di posisi 5. Pasangan (T,P) dan (Q,R) mengisi posisi 1-4. Karena Q tidak di posisi 1, susunannya T-P-Q-R-S, sehingga posisi tengah (3) adalah Q.", "Buat blok pasangan lalu uji kemungkinan susunannya."],
+  ["analitis", "sulit", "Empat rapat (W, X, Y, Z) diadakan Senin sampai Kamis, masing-masing pada hari berbeda. W lebih awal daripada X. Y tepat sehari setelah X. Z tidak pada hari Senin. Pernyataan yang pasti benar adalah ....",
+    "W diadakan pada hari Senin", ["Z diadakan pada hari Kamis", "Y diadakan pada hari Rabu", "X diadakan pada hari Selasa", "Z diadakan sebelum W"],
+    "Susunan yang mungkin: W-X-Y-Z (Sen-Sel-Rab-Kam) atau W-Z-X-Y (Sen-Sel-Rab-Kam). Pada keduanya W hari Senin; pernyataan lain tidak selalu benar.", "Cari pernyataan yang benar pada semua kemungkinan susunan."],
+  ["analitis", "sedang", "Tiga tim (A, B, C) menerima tiga tugas berbeda: pengujian, pengembangan, dokumentasi. A tidak mengerjakan pengujian. B tidak mengerjakan pengembangan maupun dokumentasi. C tidak mengerjakan dokumentasi. Tugas tim A adalah ....",
+    "dokumentasi", ["pengujian", "pengembangan", "pengujian dan pengembangan", "tidak dapat ditentukan"],
+    "B pasti pengujian. C bukan dokumentasi sehingga pengembangan. Tersisa dokumentasi untuk A.", "Mulai dari pernyataan yang paling membatasi."],
+  ["analitis", "sedang", "Dari 40 peserta pelatihan, 24 mahir Excel, 18 mahir SQL, dan 6 tidak mahir keduanya. Banyak peserta yang mahir keduanya adalah ....",
+    "8", ["6", "10", "12", "14"],
+    "Yang mahir minimal salah satu = 40 − 6 = 34. Irisan = 24 + 18 − 34 = 8.", "Gunakan rumus |A∪B| = |A| + |B| − |A∩B|."],
+
+  // ---- Numerik (5)
+  ["numerik", "sedang", "Ani menyelesaikan suatu pekerjaan dalam 12 hari, Budi dalam 6 hari. Keduanya bekerja bersama selama 2 hari, lalu sisanya dikerjakan Budi sendiri. Total waktu pengerjaan adalah ... hari.",
+    ["3", "4", "5", "6", "7"], 2,
+    "Laju bersama = 1/12 + 1/6 = 1/4 per hari. Dalam 2 hari selesai 1/2. Sisa 1/2 dikerjakan Budi: (1/2) ÷ (1/6) = 3 hari. Total 2 + 3 = 5 hari.", "Ubah ke laju kerja per hari."],
+  ["numerik", "sedang", "Harga sebuah perangkat Rp800.000 mendapat diskon 25%, kemudian diskon tambahan 10% dari harga setelah diskon pertama, lalu dikenai pajak 10% dari harga akhir. Harga yang dibayar adalah ....",
+    ["Rp540.000", "Rp560.000", "Rp576.000", "Rp594.000", "Rp616.000"], 3,
+    "800.000 × 0,75 = 600.000. 600.000 × 0,9 = 540.000. 540.000 × 1,1 = 594.000.", "Diskon bertingkat dikalikan, bukan dijumlahkan."],
+  ["numerik", "sulit", "Seorang pegawai berangkat dengan kecepatan 60 km/jam dan pulang melalui rute yang sama dengan kecepatan 40 km/jam. Kecepatan rata-rata seluruh perjalanan adalah ... km/jam.",
+    ["45", "46", "48", "50", "52"], 2,
+    "Misal jarak satu arah d. Waktu = d/60 + d/40 = 5d/120 = d/24. Kecepatan rata-rata = 2d ÷ (d/24) = 48 km/jam.", "Kecepatan rata-rata bukan rata-rata hitung kecepatan."],
+  ["numerik", "sedang", "Anggaran Rp480 juta dibagi untuk proyek A, B, dan C dengan perbandingan 3 : 4 : 5. Kemudian 25% dari bagian C dialihkan ke A. Bagian A setelah pengalihan adalah ....",
+    ["Rp120 juta", "Rp150 juta", "Rp160 juta", "Rp170 juta", "Rp190 juta"], 3,
+    "Satu bagian = 480 ÷ 12 = 40 juta. A = 120, B = 160, C = 200. 25% × 200 = 50. A menjadi 170 juta.", "Hitung nilai satu bagian terlebih dahulu."],
+  ["numerik", "sedang", "Jumlah pengguna layanan awalnya 50.000, naik 20% pada tahun pertama, lalu turun 10% dari jumlah akhir tahun pertama pada tahun kedua. Jumlah pengguna di akhir tahun kedua adalah ....",
+    ["50.400", "52.000", "53.000", "54.000", "55.000"], 3,
+    "50.000 × 1,2 = 60.000. 60.000 × 0,9 = 54.000.", "Kenaikan lalu penurunan dengan persen sama tidak saling membatalkan."],
+
+  // ---- Deret angka (5)
+  ["deret-angka", "sedang", "Tentukan angka berikutnya: 3, 4, 7, 12, 19, 28, ....",
+    ["36", "37", "38", "39", "40"], 3,
+    "Selisih antarsuku 1, 3, 5, 7, 9 sehingga selisih berikutnya 11: 28 + 11 = 39.", "Periksa selisih, lalu selisih dari selisih."],
+  ["deret-angka", "sedang", "Tentukan angka berikutnya: 2, 3, 5, 9, 17, 33, ....",
+    ["63", "64", "65", "66", "67"], 2,
+    "Selisih 1, 2, 4, 8, 16 sehingga berikutnya 32: 33 + 32 = 65 (setiap suku = 2 × suku sebelumnya − 1).", "Selisih berlipat dua menandakan pola pangkat dua."],
+  ["deret-angka", "sulit", "Dua suku berikutnya dari 5, 2, 8, 4, 11, 8, 14, 16, ... adalah ....",
+    ["16 dan 32", "17 dan 32", "17 dan 24", "18 dan 32", "17 dan 30"], 1,
+    "Suku ganjil: 5, 8, 11, 14 (tambah 3) sehingga berikutnya 17. Suku genap: 2, 4, 8, 16 (kali 2) sehingga berikutnya 32.", "Pisahkan suku pada posisi ganjil dan genap."],
+  ["deret-angka", "sedang", "Tentukan angka berikutnya: 1, 2, 6, 24, 120, ....",
+    ["600", "620", "680", "720", "840"], 3,
+    "Dikalikan 1, 2, 3, 4, 5, lalu 6: 120 × 6 = 720 (faktorial).", "Rasio yang bertambah satu menandakan faktorial."],
+  ["deret-angka", "sulit", "Tentukan angka berikutnya: 1, 4, 10, 22, 46, ....",
+    ["86", "90", "92", "94", "98"], 3,
+    "Setiap suku = 2 × suku sebelumnya + 2: 1→4→10→22→46→94.", "Coba pola kali lalu tambah/kurang bila selisih tidak beraturan."],
+
+  // ---- Kemampuan logika (4)
+  ["kemampuan-logika", "sedang", "Ingkaran dari pernyataan 'Semua pegawai hadir tepat waktu dan membawa laporan' adalah ....",
+    "ada pegawai yang tidak hadir tepat waktu atau tidak membawa laporan", ["tidak ada pegawai yang hadir tepat waktu dan membawa laporan", "semua pegawai tidak hadir tepat waktu dan tidak membawa laporan", "ada pegawai yang tidak hadir tepat waktu dan tidak membawa laporan", "semua pegawai hadir terlambat atau membawa laporan"],
+    "Ingkaran 'semua (p dan q)' adalah 'ada yang bukan p atau bukan q' (hukum De Morgan).", "Ingkaran 'semua' menjadi 'ada', dan 'dan' menjadi 'atau'."],
+  ["kemampuan-logika", "sedang", "Pernyataan yang ekuivalen dengan 'Jika server mati, maka layanan terganggu' adalah ....",
+    "jika layanan tidak terganggu, maka server tidak mati", ["jika layanan terganggu, maka server mati", "jika server tidak mati, maka layanan tidak terganggu", "server mati dan layanan tidak terganggu", "layanan terganggu jika dan hanya jika server mati"],
+    "Kontraposisi p→q adalah ¬q→¬p, yang ekuivalen dengan pernyataan awal. Invers dan konvers tidak ekuivalen.", "Hafalkan: kontraposisi ekuivalen, invers dan konvers tidak."],
+  ["kemampuan-logika", "sulit", "Hanya pegawai tetap yang boleh mengakses ruang arsip. Dian boleh mengakses ruang arsip. Simpulan yang pasti benar adalah ....",
+    "Dian adalah pegawai tetap", ["semua pegawai tetap boleh mengakses ruang arsip", "Dian bukan pegawai tetap", "pegawai tetap pasti akses arsip setiap hari", "Dian pegawai kontrak"],
+    "'Hanya A yang B' berarti B hanya dimiliki A: jika Dian boleh mengakses (B), maka Dian pegawai tetap (A). Kebalikannya tidak dijamin.", "'Hanya p yang q' berarti q → p."],
+  ["kemampuan-logika", "sedang", "Memiliki NIK adalah syarat perlu untuk mendaftar seleksi. Andi mendaftar seleksi. Simpulan yang pasti benar adalah ....",
+    "Andi memiliki NIK", ["Andi pasti diterima", "Andi tidak memiliki NIK", "semua yang memiliki NIK pasti mendaftar", "Andi lulus seleksi"],
+    "Syarat perlu: mendaftar → memiliki NIK. Andi mendaftar, maka Andi memiliki NIK.", "Syarat perlu berarti akibatnya pasti ada bila peristiwa terjadi."],
+];
