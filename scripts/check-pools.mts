@@ -4,6 +4,8 @@
  */
 import pg from "pg";
 
+try { process.loadEnvFile(".env.local"); } catch { /* pakai env yang sudah ada */ }
+
 const NEED: Record<string, number> = { TWK: 30, TIU: 35, TKP: 45 };
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();
