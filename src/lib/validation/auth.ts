@@ -54,6 +54,21 @@ export const resetPasswordSchema = z
     message: "Konfirmasi password tidak sama.",
   });
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string({ error: "Password saat ini wajib diisi." }).min(1, "Password saat ini wajib diisi."),
+    password,
+    confirmPassword: z.string().min(1, "Konfirmasi password wajib diisi."),
+  })
+  .refine((d) => d.password === d.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Konfirmasi password tidak sama.",
+  })
+  .refine((d) => d.password !== d.currentPassword, {
+    path: ["password"],
+    message: "Password baru harus berbeda dari password saat ini.",
+  });
+
 export type FieldErrors = Partial<Record<string, string>>;
 
 /** Ubah hasil zod menjadi { field: pesan pertama }. */

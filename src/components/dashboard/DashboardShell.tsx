@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, BookOpen, ClipboardList, SlidersHorizontal, Users, FileSpreadsheet, History, LayoutDashboard, Library, ListChecks, LogOut, Menu, Settings2, ShieldCheck, Trophy, X, Zap } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardList, SlidersHorizontal, Users, FileSpreadsheet, History, LayoutDashboard, KeyRound, Library, ListChecks, LogOut, Menu, Settings2, ShieldCheck, Trophy, X, Zap } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ const nav = [
   { label: "Materi", href: "/materi", icon: BookOpen },
   { label: "Riwayat Ujian", href: "/dashboard#riwayat", icon: History },
   { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
+  { label: "Akun & Password", href: "/profil", icon: KeyRound },
 ];
 
 const adminNav = [
@@ -29,6 +30,7 @@ const adminNav = [
   { label: "Pengaturan SKB", href: "/admin/skb", icon: Settings2 },
   { label: "Pengaturan SKD", href: "/admin/pengaturan", icon: SlidersHorizontal },
   { label: "Impor Excel", href: "/admin/soal/import", icon: FileSpreadsheet },
+  { label: "Akun & Password", href: "/profil", icon: KeyRound },
   { label: "Area Peserta", href: "/dashboard", icon: LayoutDashboard },
 ];
 
