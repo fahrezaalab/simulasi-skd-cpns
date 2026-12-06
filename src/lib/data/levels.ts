@@ -37,6 +37,9 @@ export interface MiniOption {
   level: ExamLevel;
   active: boolean;
   shortage: string | null;
+  composition: Record<string, number>;
+  questions: number;
+  minutes: number;
 }
 
 /** Semua pilihan Mini Tryout (kategori x level) beserta ketersediaan soalnya. */
@@ -48,7 +51,8 @@ export async function getMiniOptions(): Promise<MiniOption[]> {
     for (const level of EXAM_LEVELS) {
       const slug = `mini-${mk.slug}-${level}`;
       const p = rows.find((r) => r.slug === slug);
-      const short = Object.entries(mk.composition).filter(([c, n]) => (pools[level][c] ?? 0) < n);
+      const comp = (p?.composition as Record<string, number> | null) ?? mk.composition;
+      const short = Object.entries(comp).filter(([c, n]) => (pools[level][c] ?? 0) < n);
       const ok = short.length === 0;
       out.push({
         slug,
@@ -57,6 +61,9 @@ export async function getMiniOptions(): Promise<MiniOption[]> {
         exam: mk.exam,
         level,
         active: Boolean(p?.isActive) && ok,
+        composition: comp,
+        questions: Object.values(comp).reduce((a, b) => a + b, 0),
+        minutes: p?.durationMinutes ?? 12,
         shortage: ok ? null : `Soal belum cukup: ${short.map(([c, n]) => `${c} ${pools[level][c] ?? 0}/${n}`).join(", ")}`,
       });
     }

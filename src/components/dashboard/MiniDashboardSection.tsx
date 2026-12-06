@@ -22,7 +22,7 @@ export function MiniDashboardSection({ data }: { data: MiniDashboard }) {
           <ButtonLink href="/mini" size="sm">Mulai Mini Tryout</ButtonLink>
         </div>
         {data.history.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-slate-500">Belum ada Mini Tryout. Latihan cepat 10 soal dalam 12 menit.</p>
+          <p className="px-5 py-10 text-center text-sm text-slate-500">Belum ada Mini Tryout. Latihan cepat dengan soal dan durasi singkat.</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {data.history.map((h) => (

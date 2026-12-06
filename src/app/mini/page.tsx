@@ -6,13 +6,13 @@ import { FormAlert } from "@/components/auth/FormFields";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { Container } from "@/components/ui/Container";
-import { EXAM_LEVELS, LEVEL_INFO, MINI_KINDS, MINI_MINUTES, MINI_QUESTIONS } from "@/config/levels";
+import { EXAM_LEVELS, LEVEL_INFO, MINI_KINDS } from "@/config/levels";
 import { getMiniOptions } from "@/lib/data/levels";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Mini Tryout",
-  description: "Latihan cepat 10 soal dalam 12 menit untuk SKD dan SKB Pranata Komputer Ahli, tersedia pada level EASY, NORMAL, dan MASTER.",
+  description: "Latihan cepat dengan jumlah soal dan durasi singkat untuk SKD dan SKB Pranata Komputer Ahli, tersedia pada level EASY, NORMAL, dan MASTER.",
 };
 export const instant = false;
 
@@ -36,9 +36,9 @@ export default async function MiniPage({ searchParams }: PageProps<"/mini">) {
             <Zap className="h-8 w-8 text-gold-500" aria-hidden /> Latihan cepat
           </h1>
           <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-600">
-            <span>{MINI_QUESTIONS} soal pilihan ganda A-E</span>
+            <span>Soal pilihan ganda A-E</span>
             <span className="inline-flex items-center gap-1">
-              <Timer className="h-4 w-4" aria-hidden /> {MINI_MINUTES} menit
+              <Timer className="h-4 w-4" aria-hidden /> Durasi singkat per kategori
             </span>
             <span>Pembahasan setelah selesai</span>
           </p>
@@ -59,9 +59,11 @@ export default async function MiniPage({ searchParams }: PageProps<"/mini">) {
                   <div key={m.slug} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <h3 className="font-semibold text-navy-950">{m.name}</h3>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      {Object.entries(m.composition)
-                        .map(([c, n]) => `${c} ${n}`)
-                        .join(" · ")}
+                      {(() => {
+                        const o0 = options.find((x) => x.kindSlug === m.slug);
+                        const comp = o0?.composition ?? m.composition;
+                        return `${o0?.questions ?? 10} soal · ${o0?.minutes ?? 12} menit · ${Object.entries(comp).filter(([, n]) => n > 0).map(([c, n]) => `${c} ${n}`).join(" · ")}`;
+                      })()}
                     </p>
                     <div className="mt-4 grid grid-cols-3 gap-2">
                       {EXAM_LEVELS.map((lv) => {
