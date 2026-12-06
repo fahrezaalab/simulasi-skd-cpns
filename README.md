@@ -214,3 +214,10 @@ Seluruh 30 soal TWK dan 27 dari 35 soal TIU (verbal, silogisme, analitis, numeri
 - Paket berlevel hanya boleh berisi soal level yang sama. Full Test berlevel (`skd-full-*`, `skb-full-*`) dan Mini Tryout (`mini-*`, 10 soal, 12 menit, dipilih acak saat dimulai) dibuat otomatis oleh seed dan hanya aktif bila soal tayang mencukupi komposisi. Admin tidak dapat mengaktifkannya sebelum cukup.
 - `/admin/level` menampilkan jumlah soal tayang dan draf per jenis ujian, kategori, dan level.
 - Hasil Mini Tryout tidak pernah dinyatakan lulus atau tidak lulus passing grade.
+
+## Level dan Mini Tryout: bank soal dan pemeriksaan (bagian 4)
+
+- Semua soal original dan bukan soal ujian resmi. Level dipetakan dari kolom "Level Ujian".
+- Jumlah soal tayang saat ini: SKD (TWK/TIU/TKP) EASY 10/10/18, NORMAL 22/24/22, MASTER 10/10/10. SKB per kelompok: 10 per level.
+- Semua 33 Mini Tryout (11 kategori x 3 level) aktif. Full Test per level (SKD 110 soal, SKB 80 soal) tetap terkunci sampai soal tiap level mencukupi; admin melihat kekurangannya di `/admin/level`.
+- `npm run verify:mini` (membutuhkan `DATABASE_URL` basis data lokal) memeriksa seluruh kombinasi Mini: 10 soal, level murni, durasi 12 menit, komposisi kategori, dan penyelesaian sesi hanya sekali. Skrip ini menghapus sesi milik akun uji `sari@contoh.id`, jadi jangan dijalankan pada basis data produksi.
