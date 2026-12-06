@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
 /** Awalan rute yang wajib login. */
-const PROTECTED_PREFIXES = ["/dashboard", "/ujian", "/hasil", "/profil", "/admin"];
+const PROTECTED_PREFIXES = ["/dashboard", "/analisis", "/ujian", "/hasil", "/profil", "/admin"];
 
 const isProtected = (path: string) => PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
 
@@ -24,5 +24,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/ujian/:path*", "/hasil/:path*", "/profil/:path*", "/admin/:path*"],
+  matcher: ["/dashboard/:path*", "/analisis/:path*", "/ujian/:path*", "/hasil/:path*", "/profil/:path*", "/admin/:path*"],
 };
