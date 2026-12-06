@@ -147,7 +147,6 @@ src/proxy.ts              # Proteksi rute lapis pertama
 ## Catatan konten
 
 - Angka statistik di landing masih mengikuti target bank soal awal; akan diambil dari database setelah Tahap 3.
-- Testimoni masih ilustrasi dan diberi label. Ganti dengan testimoni pengguna asli (dengan izin) sebelum rilis.
 - Passing grade CPNS 2027 belum ditetapkan; nilainya akan dapat dikonfigurasi admin.
 
 ## Deployment (ringkas)

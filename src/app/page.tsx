@@ -5,7 +5,6 @@ import { Stats } from "@/components/landing/Stats";
 import { Categories } from "@/components/landing/Categories";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { Features } from "@/components/landing/Features";
-import { Testimonials } from "@/components/landing/Testimonials";
 import { Faq } from "@/components/landing/Faq";
 import { CtaBanner } from "@/components/landing/CtaBanner";
 
@@ -19,7 +18,6 @@ export default function HomePage() {
         <Categories />
         <HowItWorks />
         <Features />
-        <Testimonials />
         <Faq />
         <CtaBanner />
       </main>
