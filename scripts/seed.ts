@@ -12,6 +12,7 @@ import { settingSeeds, subjectSeeds, topicSeeds } from "../src/db/seed/catalog";
 import { tiuSeeds } from "../src/db/seed/tiu";
 import { tkpSeeds } from "../src/db/seed/tkp";
 import { twkSeeds } from "../src/db/seed/twk";
+import { hotsTkpMaster } from "../src/db/seed/hots-tkp-master";
 import { hotsTkpA } from "../src/db/seed/hots-tkp-a";
 import { hotsTiu } from "../src/db/seed/hots-tiu";
 import { hotsTwk } from "../src/db/seed/hots-twk";
@@ -63,7 +64,7 @@ async function main() {
 
     for (const s of [...twkSeeds, ...levelPack1Twk, ...hotsTwk]) all.push({ code: s.code, subject: "TWK", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map((body, i) => ({ body, weight: i === s.key ? 5 : 0, isCorrect: i === s.key, reason: null })) });
     for (const s of [...tiuSeeds, ...levelPack1Tiu, ...hotsTiu]) all.push({ code: s.code, subject: "TIU", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map((body, i) => ({ body, weight: i === s.key ? 5 : 0, isCorrect: i === s.key, reason: null })) });
-    for (const s of [...tkpSeeds, ...levelPack1Tkp, ...hotsTkpA]) all.push({ code: s.code, subject: "TKP", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map(([body, weight, reason]) => ({ body, weight, isCorrect: false, reason })) });
+    for (const s of [...tkpSeeds, ...levelPack1Tkp, ...hotsTkpA, ...hotsTkpMaster]) all.push({ code: s.code, subject: "TKP", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map(([body, weight, reason]) => ({ body, weight, isCorrect: false, reason })) });
 
     const questionIds: Record<string, string> = {};
     for (const s of all) {
