@@ -10,12 +10,13 @@ Platform latihan independen, **tidak berafiliasi dengan BKN** atau instansi peme
 | 1 | Setup project & landing page | ✅ Selesai |
 | 2 | Registrasi, login, dashboard peserta | ✅ Selesai |
 | 3 | Database & bank soal | ✅ Selesai |
-| 4 | Paket simulasi | ⏳ |
-| 5 | Halaman ujian CAT | ⏳ |
-| 6 | Penilaian & hasil ujian | ⏳ |
-| 7 | Pembahasan & leaderboard | ⏳ |
-| 8 | Dashboard administrator | ⏳ |
-| 9 | Testing & deployment | ⏳ |
+| 4 | Paket simulasi | ✅ Selesai |
+| 5 | Halaman ujian CAT | ✅ Selesai |
+| 6 | Penilaian & hasil ujian | ✅ Selesai |
+| 7 | Pembahasan & leaderboard | ✅ Selesai |
+| Tambahan | Modul SKB Pranata Komputer Ahli, Materi, soal SKD HOTS | ✅ Selesai |
+| 8 | Dashboard administrator | ✅ Selesai |
+| 9 | Testing & deployment | ✅ Selesai (lihat `docs/`) |
 
 ## Teknologi
 
@@ -143,8 +144,9 @@ src/
 │   ├── (auth)/           # Daftar, masuk, lupa & reset password + Server Actions
 │   ├── (peserta)/        # Area peserta (wajib login): dashboard
 │   ├── api/auth/         # Handler Better Auth
-│   ├── materi            # Placeholder → Tahap 3
-│   ├── paket             # Placeholder → Tahap 4
+│   ├── materi            # Materi SKD dan SKB
+│   ├── paket, ujian, hasil, leaderboard
+│   ├── (admin)/admin     # Dashboard, soal, paket, pengguna, hasil, pengaturan
 │   ├── layout.tsx        # Font, metadata
 │   ├── page.tsx          # Landing page
 │   └── globals.css       # Tema warna (navy, biru, emas)
@@ -172,17 +174,19 @@ src/proxy.ts              # Proteksi rute lapis pertama
 ## Catatan
 
 - Tabel `users` memuat nama, email, role, dan status aktif (menggantikan pasangan `users` + `profiles` pada rancangan awal).
-- Dashboard membaca tabel `exam_results` yang dibuat di Tahap 3/6. Sebelum itu dashboard menampilkan keadaan kosong.
 
 ## Catatan konten
 
-- Angka statistik di landing masih mengikuti target bank soal awal; akan diambil dari database setelah Tahap 3.
+- Semua soal original dan bukan soal ujian asli. Angka statistik di landing adalah target bank soal.
 - Passing grade CPNS 2027 belum ditetapkan; nilainya akan dapat dikonfigurasi admin.
 
-## Deployment (ringkas)
+## Pengujian dan deployment
 
-Push ke GitHub → Import di Vercel → isi Environment Variables sesuai `.env.example` (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` = domain Vercel, `SMTP_*`) → Deploy. Jalankan `npm run db:migrate` sekali dari komputermu dengan `DATABASE_URL` produksi.
-Panduan lengkap menyusul di Tahap 9.
+- `npm test`: pengujian otomatis (integritas bank soal, komposisi SKB 80 soal/90 menit, penilaian, urutan acak stabil).
+- `npm run lint` dan `npm run build` harus lulus sebelum deploy.
+- Panduan deploy ke Vercel + Neon langkah demi langkah: [`docs/DEPLOY-VERCEL.md`](docs/DEPLOY-VERCEL.md).
+- Hasil dan daftar pengujian manual: [`docs/TESTING.md`](docs/TESTING.md).
+- Akun demo: `npm run db:seed-demo` (kata sandi acak, dicetak sekali di terminal).
 
 ## Modul SKB Pranata Komputer Ahli
 
