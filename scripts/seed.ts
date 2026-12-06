@@ -4,6 +4,7 @@
  * Pemakaian: npm run db:seed
  */
 import { asc, eq } from "drizzle-orm";
+import { parseMiniOverrides } from "../src/config/mini-config";
 import { FULL_COMPOSITION, EXAM_LEVELS, MINI_KINDS, MINI_MINUTES, levelFromDifficulty, type ExamLevel } from "../src/config/levels";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -224,19 +225,25 @@ async function main() {
         await tx.delete(schema.examPackageQuestions).where(eq(schema.examPackageQuestions.packageId, pkgId));
         if (picked.length) await tx.insert(schema.examPackageQuestions).values(picked.map((questionId, i) => ({ packageId: pkgId, questionId, position: i + 1 })));
       }
-      for (const mk of MINI_KINDS.filter((m) => m.exam === exam)) {
+      const [miniRow] = await tx.select({ value: schema.systemSettings.value }).from(schema.systemSettings).where(eq(schema.systemSettings.key, "mini_config")).limit(1);
+      const miniOv = parseMiniOverrides(miniRow?.value, MINI_KINDS);
+      for (const mk0 of MINI_KINDS.filter((m) => m.exam === exam)) {
+        const mini = miniOv[mk0.slug];
+        const mk = { ...mk0, composition: mini?.composition ?? mk0.composition };
+        const miniMinutes = mini?.minutes ?? MINI_MINUTES;
+        const miniTotalQ = Object.values(mk.composition).reduce((a, b) => a + b, 0);
         for (const level of EXAM_LEVELS) {
           const ready = Object.entries(mk.composition).every(([code, n]) => poolOf(level, code).length >= n);
           await upsertPackage({
             slug: `mini-${mk.slug}-${level}`,
             name: `${mk.name} ${level.toUpperCase()}`,
-            description: "10 soal, 12 menit. Soal dipilih acak dari bank soal level yang sama.",
+            description: `${miniTotalQ} soal, ${miniMinutes} menit. Soal dipilih acak dari bank soal level yang sama.`,
             kind: exam === "SKD" ? "mini_skd" : "mini_skb",
             categoryId,
             examLevel: level,
             mode: "mini",
             composition: mk.composition,
-            durationMinutes: MINI_MINUTES,
+            durationMinutes: miniMinutes,
             isActive: ready,
           });
         }

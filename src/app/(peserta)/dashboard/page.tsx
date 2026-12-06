@@ -119,7 +119,7 @@ export default async function DashboardPage({
           {
             key: "mini",
             title: "MINI TRYOUT",
-            meta: "10 soal · 12 menit · SKD & SKB",
+            meta: "Latihan cepat · SKD & SKB",
             sub: `${mini.total} mini selesai`,
             href: "/dashboard?ujian=mini",
             start: "/mini",

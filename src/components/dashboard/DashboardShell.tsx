@@ -24,6 +24,7 @@ const adminNav = [
   { label: "Hasil Peserta", href: "/admin/hasil", icon: ClipboardList },
   { label: "Bank Soal", href: "/admin/soal", icon: Library },
   { label: "Soal per Level", href: "/admin/level", icon: BarChart3 },
+  { label: "Mini Tryout", href: "/admin/mini", icon: Zap },
   { label: "Paket Simulasi", href: "/admin/paket", icon: ListChecks },
   { label: "Pengaturan SKB", href: "/admin/skb", icon: Settings2 },
   { label: "Pengaturan SKD", href: "/admin/pengaturan", icon: SlidersHorizontal },
