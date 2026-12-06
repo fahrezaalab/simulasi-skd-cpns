@@ -8,9 +8,9 @@ const footerLinks = [
   {
     title: "Belajar",
     links: [
-      { label: "Materi TWK", href: "/materi#twk" },
-      { label: "Materi TIU", href: "/materi#tiu" },
-      { label: "Materi TKP", href: "/materi#tkp" },
+      { label: "Materi TWK", href: "/materi/twk" },
+      { label: "Materi TIU", href: "/materi/tiu" },
+      { label: "Materi TKP", href: "/materi/tkp" },
     ],
   },
   {

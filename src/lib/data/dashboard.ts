@@ -139,8 +139,8 @@ export function getRecommendations(data: DashboardData): Recommendation[] {
   if (!data.subjectAverages) {
     return [
       { title: "Kerjakan simulasi pertamamu", description: "Ukur kemampuan awal dengan Simulasi SKD Full Test (110 soal, 100 menit).", href: "/paket" },
-      { title: "Pelajari materi TWK", description: "Mulai dari pilar negara dan nasionalisme sebagai fondasi.", href: "/materi#twk", subject: "TWK" },
-      { title: "Latihan deret angka TIU", description: "Topik numerik yang sering menjadi pembeda skor.", href: "/materi#tiu", subject: "TIU" },
+      { title: "Pelajari materi TWK", description: "Mulai dari pilar negara dan nasionalisme sebagai fondasi.", href: "/materi/twk", subject: "TWK" },
+      { title: "Latihan deret angka TIU", description: "Topik numerik yang sering menjadi pembeda skor.", href: "/materi/tiu", subject: "TIU" },
     ];
   }
 
@@ -158,7 +158,7 @@ export function getRecommendations(data: DashboardData): Recommendation[] {
       i === 0
         ? `Capaian rata-rata ${labels[code]} kamu ${pct}%, terendah di antara subtes. Ulangi materi lalu kerjakan latihan ${code}.`
         : `Capaian rata-rata ${pct}%. Kerjakan latihan berkala agar tetap stabil.`,
-    href: `/materi#${code.toLowerCase()}`,
+    href: `/materi/${code.toLowerCase()}`,
   }));
 }
 
