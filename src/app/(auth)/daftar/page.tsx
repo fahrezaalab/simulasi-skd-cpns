@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/layout/ComingSoon";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { ConfigNotice } from "@/components/auth/ConfigNotice";
+import { RegisterForm } from "@/components/auth/RegisterForm";
 
 export const metadata: Metadata = { title: "Daftar Akun" };
 
-export default function Page() {
-  return <ComingSoon title="Daftar Akun" stage="Segera hadir · Tahap 2" description="Registrasi peserta dengan validasi input sedang disiapkan." />;
+export default function RegisterPage() {
+  return (
+    <AuthShell title="Buat akun gratis" subtitle="Daftar untuk mulai latihan dan simpan riwayat simulasimu.">
+      <ConfigNotice />
+      <RegisterForm />
+    </AuthShell>
+  );
 }
