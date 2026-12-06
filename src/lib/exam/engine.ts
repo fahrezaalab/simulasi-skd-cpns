@@ -1,8 +1,9 @@
 import "server-only";
-import { createHash, randomInt } from "node:crypto";
+import { randomInt } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getPassingGrade } from "@/lib/data/settings";
+import { stableOrder } from "@/lib/exam/order";
 import { evaluate } from "@/lib/exam/scoring";
 import {
   examAnswers,
@@ -25,15 +26,6 @@ function shuffle<T>(arr: T[]): T[] {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
-}
-
-/** Urutan acak yang stabil (hasil sama untuk sesi + soal yang sama) tanpa menyimpan apa pun. */
-function stableOrder<T extends { id: string }>(items: T[], seed: string): T[] {
-  return [...items].sort((x, y) => {
-    const hx = createHash("sha256").update(seed + x.id).digest("hex");
-    const hy = createHash("sha256").update(seed + y.id).digest("hex");
-    return hx < hy ? -1 : hx > hy ? 1 : 0;
-  });
 }
 
 export type StartResult = { ok: true; sessionId: string } | { ok: false; message: string };
