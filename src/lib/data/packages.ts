@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, ne, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { examCategories, examPackageQuestions, examPackages, questions, subjects } from "@/db/schema";
 import type { AnySubjectCode, CategoryCode, JobLevel } from "@/config/categories";
@@ -9,10 +9,13 @@ export interface PackageRow {
   slug: string;
   name: string;
   description: string | null;
-  kind: "full" | "twk" | "tiu" | "tkp" | "tingkat_kesulitan" | "lainnya" | "skb_full" | "skb_latihan";
+  kind: "full" | "twk" | "tiu" | "tkp" | "tingkat_kesulitan" | "lainnya" | "skb_full" | "skb_latihan" | "mini_skd" | "mini_skb";
   categoryCode: CategoryCode;
   level: JobLevel | null;
   difficulty: "mudah" | "sedang" | "sulit" | null;
+  examLevel: "easy" | "normal" | "master" | null;
+  mode: "full" | "latihan" | "mini";
+  composition: Record<string, number> | null;
   durationMinutes: number;
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
@@ -62,6 +65,9 @@ const packageColumns = {
   categoryCode: sql<CategoryCode>`${examCategories.code}`,
   level: examPackages.level,
   difficulty: examPackages.difficulty,
+  examLevel: examPackages.examLevel,
+  mode: examPackages.mode,
+  composition: examPackages.composition,
   durationMinutes: examPackages.durationMinutes,
   shuffleQuestions: examPackages.shuffleQuestions,
   shuffleOptions: examPackages.shuffleOptions,
@@ -71,12 +77,19 @@ const packageColumns = {
 const kindOrder = sql`case ${examPackages.kind} when 'full' then 0 when 'twk' then 1 when 'tiu' then 2 when 'tkp' then 3 else 4 end`;
 
 /** Daftar paket. Peserta hanya melihat yang aktif; admin melihat semuanya. */
-export async function listPackages(opts: { onlyActive: boolean; category?: CategoryCode }) {
+/** includeMini: Mini Tryout punya halaman sendiri; daftar publik tidak memuatnya. */
+export async function listPackages(opts: { onlyActive: boolean; category?: CategoryCode; includeMini?: boolean; mode?: "full" | "latihan" | "mini" }) {
   const rows = await db
     .select(packageColumns)
     .from(examPackages)
     .innerJoin(examCategories, eq(examCategories.id, examPackages.categoryId))
-    .where(and(opts.onlyActive ? eq(examPackages.isActive, true) : undefined, opts.category ? eq(examCategories.code, opts.category) : undefined))
+    .where(
+      and(
+        opts.onlyActive ? eq(examPackages.isActive, true) : undefined,
+        opts.category ? eq(examCategories.code, opts.category) : undefined,
+        opts.mode ? eq(examPackages.mode, opts.mode) : opts.includeMini ? undefined : ne(examPackages.mode, "mini"),
+      ),
+    )
     .orderBy(kindOrder, asc(examPackages.name));
   return withCounts(rows);
 }
@@ -107,6 +120,7 @@ export interface SelectableQuestion {
   subject: AnySubjectCode;
   body: string;
   difficulty: "mudah" | "sedang" | "sulit";
+  examLevel: "easy" | "normal" | "master";
   isActive: boolean;
 }
 
@@ -118,6 +132,7 @@ export async function listSelectableQuestions(): Promise<SelectableQuestion[]> {
       subject: subjects.code,
       body: sql<string>`left(${questions.body}, 140)`,
       difficulty: questions.difficulty,
+      examLevel: questions.examLevel,
       isActive: questions.isActive,
     })
     .from(questions)

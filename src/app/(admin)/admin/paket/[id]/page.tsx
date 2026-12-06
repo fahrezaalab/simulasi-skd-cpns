@@ -36,6 +36,7 @@ export default async function EditPackagePage({ params }: PageProps<"/admin/pake
           level: pkg.level ?? "",
           kind: pkg.kind,
           difficulty: pkg.difficulty ?? "",
+          examLevel: pkg.examLevel ?? "",
           durationMinutes: String(pkg.durationMinutes),
           shuffleQuestions: pkg.shuffleQuestions,
           shuffleOptions: pkg.shuffleOptions,

@@ -3,7 +3,8 @@
  * soal dikenali lewat seed_key sehingga tidak terduplikasi.
  * Pemakaian: npm run db:seed
  */
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
+import { FULL_COMPOSITION, EXAM_LEVELS, MINI_KINDS, MINI_MINUTES, levelFromDifficulty, type ExamLevel } from "../src/config/levels";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "../src/db/schema";
@@ -68,6 +69,7 @@ async function main() {
         topicId: topicId[`${s.subject}:${s.topic}`] ?? null,
         body: s.q,
         difficulty: s.diff,
+        examLevel: levelFromDifficulty(s.diff),
         explanation: s.explain,
         tips: s.tips,
       };
@@ -145,6 +147,7 @@ async function main() {
         topicId: skbTopicId[`${s.group}:${s.topic}`],
         body: s.q,
         difficulty: s.diff,
+        examLevel: levelFromDifficulty(s.diff),
         explanation: s.explain,
         tips: null,
         applicationExample: s.application,
@@ -171,6 +174,67 @@ async function main() {
       const existing = await tx.select().from(schema.examPackageQuestions).where(eq(schema.examPackageQuestions.packageId, pkgId));
       if (existing.length === 0) {
         await tx.insert(schema.examPackageQuestions).values(p.ids.map((code, i) => ({ packageId: pkgId, questionId: skbQuestionId[code], position: i + 1 })));
+      }
+    }
+
+    // ===== Paket berlevel (Full Test per level) dan Mini Tryout =====
+    // Dikelola sistem: daftar soal dibangun ulang dari kolam soal aktif pada level yang sama,
+    // dan paket hanya aktif bila soal mencukupi komposisi. Admin tidak dapat mengaktifkannya sebelum cukup.
+    const pool = await tx
+      .select({ id: schema.questions.id, code: schema.subjects.code, level: schema.questions.examLevel })
+      .from(schema.questions)
+      .innerJoin(schema.subjects, eq(schema.subjects.id, schema.questions.subjectId))
+      .where(eq(schema.questions.isActive, true))
+      .orderBy(asc(schema.questions.seedKey), asc(schema.questions.createdAt));
+    const poolOf = (level: ExamLevel, code: string) => pool.filter((q) => q.level === level && q.code === code).map((q) => q.id);
+    const upsertPackage = async (v: typeof schema.examPackages.$inferInsert) => {
+      const [row] = await tx
+        .insert(schema.examPackages)
+        .values(v)
+        .onConflictDoUpdate({
+          target: schema.examPackages.slug,
+          set: { name: v.name, description: v.description, kind: v.kind, categoryId: v.categoryId, examLevel: v.examLevel, mode: v.mode, composition: v.composition, durationMinutes: v.durationMinutes, isActive: v.isActive },
+        })
+        .returning({ id: schema.examPackages.id });
+      return row.id;
+    };
+    for (const exam of ["SKD", "SKB"] as const) {
+      const comp = FULL_COMPOSITION[exam] as Record<string, number>;
+      const categoryId = exam === "SKD" ? schema.SKD_CATEGORY_ID : schema.SKB_CATEGORY_ID;
+      for (const level of EXAM_LEVELS) {
+        const picked = Object.entries(comp).flatMap(([code, n]) => poolOf(level, code).slice(0, n));
+        const ready = Object.entries(comp).every(([code, n]) => poolOf(level, code).length >= n);
+        const pkgId = await upsertPackage({
+          slug: `${exam.toLowerCase()}-full-${level}`,
+          name: `${exam === "SKD" ? "Simulasi SKD" : "SKB Pranata Komputer Ahli"} Full Test ${level.toUpperCase()}`,
+          description: `${exam === "SKD" ? "110 soal, 100 menit" : "80 soal, 90 menit"}. Hanya berisi soal level ${level.toUpperCase()}.`,
+          kind: exam === "SKD" ? "full" : "skb_full",
+          categoryId,
+          examLevel: level,
+          mode: "full",
+          composition: comp,
+          durationMinutes: exam === "SKD" ? 100 : 90,
+          isActive: ready,
+        });
+        await tx.delete(schema.examPackageQuestions).where(eq(schema.examPackageQuestions.packageId, pkgId));
+        if (picked.length) await tx.insert(schema.examPackageQuestions).values(picked.map((questionId, i) => ({ packageId: pkgId, questionId, position: i + 1 })));
+      }
+      for (const mk of MINI_KINDS.filter((m) => m.exam === exam)) {
+        for (const level of EXAM_LEVELS) {
+          const ready = Object.entries(mk.composition).every(([code, n]) => poolOf(level, code).length >= n);
+          await upsertPackage({
+            slug: `mini-${mk.slug}-${level}`,
+            name: `${mk.name} ${level.toUpperCase()}`,
+            description: "10 soal, 12 menit. Soal dipilih acak dari bank soal level yang sama.",
+            kind: exam === "SKD" ? "mini_skd" : "mini_skb",
+            categoryId,
+            examLevel: level,
+            mode: "mini",
+            composition: mk.composition,
+            durationMinutes: MINI_MINUTES,
+            isActive: ready,
+          });
+        }
       }
     }
   });

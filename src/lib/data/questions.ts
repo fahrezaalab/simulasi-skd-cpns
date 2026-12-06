@@ -7,6 +7,7 @@ import { questionOptions, questions, subjects, topics } from "@/db/schema";
 export interface QuestionFilters {
   subject?: AnySubjectCode;
   difficulty?: "mudah" | "sedang" | "sulit";
+  examLevel?: "easy" | "normal" | "master";
   status?: "aktif" | "nonaktif";
   q?: string;
   page?: number;
@@ -18,6 +19,7 @@ export async function listQuestions(f: QuestionFilters) {
   const where = and(
     f.subject ? eq(subjects.code, f.subject) : undefined,
     f.difficulty ? eq(questions.difficulty, f.difficulty) : undefined,
+    f.examLevel ? eq(questions.examLevel, f.examLevel) : undefined,
     f.status ? eq(questions.isActive, f.status === "aktif") : undefined,
     f.q ? or(ilike(questions.body, `%${f.q.replace(/[%_\\]/g, "\\$&")}%`), ilike(questions.seedKey, `%${f.q.replace(/[%_\\]/g, "\\$&")}%`)) : undefined,
   );
@@ -32,6 +34,7 @@ export async function listQuestions(f: QuestionFilters) {
         topic: topics.name,
         body: questions.body,
         difficulty: questions.difficulty,
+        examLevel: questions.examLevel,
         isActive: questions.isActive,
         hasImage: sql<boolean>`${questions.imageId} is not null`,
         updatedAt: questions.updatedAt,
@@ -58,6 +61,7 @@ export async function getQuestion(id: string) {
       body: questions.body,
       imageId: questions.imageId,
       difficulty: questions.difficulty,
+      examLevel: questions.examLevel,
       explanation: questions.explanation,
       tips: questions.tips,
       applicationExample: questions.applicationExample,
@@ -91,4 +95,20 @@ export async function questionStats() {
     .groupBy(subjects.code, subjects.sortOrder)
     .orderBy(asc(subjects.sortOrder));
   return rows.map((r) => ({ subject: r.subject, total: Number(r.total), active: Number(r.active) }));
+}
+
+/** Statistik jumlah soal per jenis ujian, kategori, level, dan status publikasi (untuk admin). */
+export async function levelStats() {
+  const rows = await db
+    .select({
+      exam: sql<string>`case when ${subjects.code} in ('TWK','TIU','TKP') then 'SKD' else 'SKB' end`,
+      code: subjects.code,
+      level: questions.examLevel,
+      published: sql<number>`count(*) filter (where ${questions.isActive})::int`,
+      draft: sql<number>`count(*) filter (where not ${questions.isActive})::int`,
+    })
+    .from(questions)
+    .innerJoin(subjects, eq(subjects.id, questions.subjectId))
+    .groupBy(subjects.code, questions.examLevel);
+  return rows.map((r) => ({ ...r, published: Number(r.published), draft: Number(r.draft) }));
 }

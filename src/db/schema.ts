@@ -116,7 +116,11 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 /** TWK/TIU/TKP untuk SKD; PEM..DAT adalah kelompok kompetensi SKB Pranata Komputer Ahli. */
 export const subjectCode = pgEnum("subject_code", ["TWK", "TIU", "TKP", "PEM", "DB", "JAR", "KEM", "ANA", "DAT"]);
 export const difficulty = pgEnum("difficulty", ["mudah", "sedang", "sulit"]);
-export const packageKind = pgEnum("package_kind", ["full", "twk", "tiu", "tkp", "tingkat_kesulitan", "lainnya", "skb_full", "skb_latihan"]);
+export const packageKind = pgEnum("package_kind", ["full", "twk", "tiu", "tkp", "tingkat_kesulitan", "lainnya", "skb_full", "skb_latihan", "mini_skd", "mini_skb"]);
+/** Level ujian: EASY (pemula), NORMAL (menengah), MASTER (lanjutan). Terpisah dari `difficulty` lama. */
+export const examLevel = pgEnum("exam_level", ["easy", "normal", "master"]);
+/** Mode ujian: Full Test, latihan per kategori, atau Mini Tryout (10 soal dipilih otomatis saat dimulai). */
+export const examMode = pgEnum("exam_mode", ["full", "latihan", "mini"]);
 export const jobLevel = pgEnum("job_level", ["ahli_pertama", "ahli_muda", "ahli_madya", "ahli_utama"]);
 
 /** Id tetap kategori bawaan agar migrasi dapat mengisi data lama sebagai SKD tanpa langkah manual. */
@@ -193,6 +197,8 @@ export const questions = pgTable(
     body: text("body").notNull(),
     imageId: uuid("image_id").references(() => media.id, { onDelete: "set null" }),
     difficulty: difficulty("difficulty").notNull().default("sedang"),
+  /** Level ujian soal ini (EASY/NORMAL/MASTER). Paket level hanya mengambil soal berlevel sama. */
+  examLevel: examLevel("exam_level").notNull().default("normal"),
     explanation: text("explanation"),
     tips: text("tips"),
     /** Khusus SKB: contoh penerapan di pekerjaan Pranata Komputer dan referensi materi. */
@@ -249,6 +255,11 @@ export const examPackages = pgTable("exam_packages", {
   level: jobLevel("level"),
   difficulty: difficulty("difficulty"),
   durationMinutes: smallint("duration_minutes").notNull().default(100),
+  /** Level yang dipakai paket; kosong untuk paket lama yang mencampur level. */
+  examLevel: examLevel("exam_level"),
+  mode: examMode("mode").notNull().default("full"),
+  /** Mini Tryout: jumlah soal per kode subtes, mis. {"TWK":3,"TIU":3,"TKP":4}. Soal dipilih acak saat sesi dimulai. */
+  composition: jsonb("composition").$type<Record<string, number>>(),
   shuffleQuestions: boolean("shuffle_questions").notNull().default(false),
   shuffleOptions: boolean("shuffle_options").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
@@ -284,6 +295,9 @@ export const examSessions = pgTable(
       .notNull()
       .references(() => examPackages.id, { onDelete: "restrict" }),
     status: sessionStatus("status").notNull().default("berlangsung"),
+  /** Salinan level dan mode saat sesi dimulai; tidak berubah walau paket diedit. */
+  examLevel: examLevel("exam_level"),
+  examMode: examMode("exam_mode").notNull().default("full"),
     /** Urutan soal (array id) untuk sesi ini, tersimpan agar konsisten saat refresh. */
     questionOrder: jsonb("question_order").$type<string[]>().notNull(),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),

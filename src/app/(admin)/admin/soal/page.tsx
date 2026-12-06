@@ -33,17 +33,19 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
   const sp = await searchParams;
   const subject = (ALL_SUBJECT_CODES as string[]).includes(one(sp.subject) ?? "") ? (one(sp.subject) as AnySubjectCode) : undefined;
   const difficulty = ["mudah", "sedang", "sulit"].includes(one(sp.difficulty) ?? "") ? (one(sp.difficulty) as "mudah" | "sedang" | "sulit") : undefined;
+  const examLevel = ["easy", "normal", "master"].includes(one(sp.level) ?? "") ? (one(sp.level) as "easy" | "normal" | "master") : undefined;
   const status = ["aktif", "nonaktif"].includes(one(sp.status) ?? "") ? (one(sp.status) as "aktif" | "nonaktif") : undefined;
   const q = one(sp.q)?.trim().slice(0, 100) || undefined;
   const page = Math.max(1, Number.parseInt(one(sp.page) ?? "1", 10) || 1);
   const notice = one(sp.notice);
 
-  const [{ rows, total, pageCount }, stats] = await Promise.all([listQuestions({ subject, difficulty, status, q, page }), questionStats()]);
+  const [{ rows, total, pageCount }, stats] = await Promise.all([listQuestions({ subject, difficulty, examLevel, status, q, page }), questionStats()]);
 
   const qs = (p: number) => {
     const u = new URLSearchParams();
     if (subject) u.set("subject", subject);
     if (difficulty) u.set("difficulty", difficulty);
+    if (examLevel) u.set("level", examLevel);
     if (status) u.set("status", status);
     if (q) u.set("q", q);
     if (p > 1) u.set("page", String(p));
@@ -102,6 +104,12 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
             ))}
           </optgroup>
         </select>
+        <select name="level" defaultValue={examLevel ?? ""} className={select} aria-label="Level ujian">
+          <option value="">Semua level</option>
+          <option value="easy">EASY</option>
+          <option value="normal">NORMAL</option>
+          <option value="master">MASTER</option>
+        </select>
         <select name="difficulty" defaultValue={difficulty ?? ""} className={select} aria-label="Tingkat">
           <option value="">Semua tingkat</option>
           <option value="mudah">Mudah</option>
@@ -153,7 +161,7 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
                   </td>
                   <td className="px-4 py-3 text-slate-600">{r.topic ?? "-"}</td>
                   <td className="px-4 py-3">
-                    <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold capitalize", DIFF_COLOR[r.difficulty])}>{r.difficulty}</span>
+                    <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold capitalize", DIFF_COLOR[r.difficulty])}>{r.difficulty}</span> <span className="rounded bg-navy-50 px-1.5 py-0.5 text-[11px] font-bold text-navy-700">{r.examLevel.toUpperCase()}</span>
                   </td>
                   <td className="px-4 py-3">
                     <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", r.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")}>

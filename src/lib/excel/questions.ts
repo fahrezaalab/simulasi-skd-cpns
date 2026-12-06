@@ -33,11 +33,13 @@ export const HEADERS = [
   "Contoh Penerapan",
   "Referensi",
   "Jenjang",
+  "Level Ujian",
 ] as const;
 
 const FIELD_LABEL: Record<string, string> = {
   subject: "Kategori",
   difficulty: "Tingkat",
+  examLevel: "Level Ujian",
   body: "Pertanyaan",
   explanation: "Pembahasan",
   tips: "Tips",
@@ -107,6 +109,7 @@ export async function parseQuestionWorkbook(buffer: Buffer): Promise<{ rows: Par
       subject,
       topicId: null,
       difficulty: get(r, "Tingkat").toLowerCase(),
+      examLevel: get(r, "Level Ujian").toLowerCase() || "normal",
       body: get(r, "Pertanyaan"),
       explanation: get(r, "Pembahasan"),
       tips: get(r, "Tips"),

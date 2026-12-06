@@ -5,7 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { SKB_CATEGORY_ID, SKD_CATEGORY_ID, examPackageQuestions, examPackages, questions, subjects } from "@/db/schema";
+import { FULL_COMPOSITION } from "@/config/levels";
 import { requireAdmin } from "@/lib/auth/session";
+import { readinessById } from "@/lib/data/readiness";
 import {
   formToPackageValues,
   packageErrors,
@@ -37,7 +39,7 @@ export async function savePackageAction(_prev: PackageFormState, formData: FormD
   // Semua soal harus ada di bank soal dan berasal dari kategori yang sama dengan paket (SKD tidak bercampur SKB).
   const categoryId = d.category === "SKB" ? SKB_CATEGORY_ID : SKD_CATEGORY_ID;
   const found = await db
-    .select({ id: questions.id, categoryId: subjects.categoryId })
+    .select({ id: questions.id, categoryId: subjects.categoryId, examLevel: questions.examLevel, code: subjects.code })
     .from(questions)
     .innerJoin(subjects, eq(subjects.id, questions.subjectId))
     .where(inArray(questions.id, questionIds));
@@ -48,7 +50,18 @@ export async function savePackageAction(_prev: PackageFormState, formData: FormD
     return { status: "error", fieldErrors: { questionIds: `Paket ${d.category} hanya boleh berisi soal ${d.category}.` }, values };
   }
 
+  // Paket berlevel tidak boleh mencampur level soal (SKD + EASY hanya berisi soal SKD level EASY).
+  const level = (d.examLevel || null) as "easy" | "normal" | "master" | null;
+  if (level && found.some((f) => f.examLevel !== level)) {
+    const n = found.filter((f) => f.examLevel !== level).length;
+    return { status: "error", fieldErrors: { questionIds: `${n} soal bukan level ${level.toUpperCase()}. Paket berlevel hanya boleh berisi soal dengan level yang sama.` }, values };
+  }
+  const isFull = d.kind === "full" || d.kind === "skb_full";
+  const composition = level && isFull ? { ...FULL_COMPOSITION[d.category] } : null;
   const base = {
+    examLevel: level,
+    mode: (isFull || d.kind === "tingkat_kesulitan" || d.kind === "lainnya" ? "full" : "latihan") as "full" | "latihan",
+    composition,
     slug: d.slug,
     name: d.name,
     description: d.description || null,
@@ -62,6 +75,8 @@ export async function savePackageAction(_prev: PackageFormState, formData: FormD
     isActive: d.isActive,
   };
 
+  let activate = d.isActive;
+  let notice = "tersimpan";
   try {
     await db.transaction(async (tx) => {
       let packageId = id;
@@ -74,6 +89,17 @@ export async function savePackageAction(_prev: PackageFormState, formData: FormD
         packageId = row.id;
       }
       await tx.insert(examPackageQuestions).values(questionIds.map((questionId, i) => ({ packageId, questionId, position: i + 1 })));
+      if (activate && composition) {
+        // Paket Full Test berlevel hanya boleh aktif bila komposisi standar terpenuhi.
+        const have: Record<string, number> = {};
+        for (const f of found) have[f.code] = (have[f.code] ?? 0) + 1;
+        const short = Object.entries(composition).filter(([c, n]) => (have[c] ?? 0) < n);
+        if (short.length) {
+          activate = false;
+          notice = "belum-cukup&pesan=" + encodeURIComponent(`Disimpan nonaktif. Soal belum cukup: ${short.map(([c, n]) => `${c} ${have[c] ?? 0}/${n}`).join(", ")}.`);
+          await tx.update(examPackages).set({ isActive: false }).where(eq(examPackages.id, packageId));
+        }
+      }
     });
   } catch (e) {
     if (pgCode(e) === "23505") return { status: "error", fieldErrors: { slug: "Alamat paket ini sudah dipakai paket lain." }, values };
@@ -84,7 +110,7 @@ export async function savePackageAction(_prev: PackageFormState, formData: FormD
 
   revalidatePath("/admin/paket");
   revalidatePath("/paket");
-  redirect("/admin/paket?status=tersimpan");
+  redirect(`/admin/paket?status=${notice}`);
 }
 
 /** Aktifkan atau nonaktifkan paket dari daftar. */
@@ -93,6 +119,12 @@ export async function togglePackageAction(formData: FormData) {
   const id = formData.get("id");
   const next = formData.get("next") === "1";
   if (typeof id !== "string" || !id) return;
+  if (next) {
+    const ready = await readinessById(id);
+    if (ready && !ready.ok) {
+      redirect(`/admin/paket?status=belum-cukup&pesan=${encodeURIComponent(ready.message ?? "Soal belum cukup.")}`);
+    }
+  }
   await db.update(examPackages).set({ isActive: next }).where(eq(examPackages.id, id));
   revalidatePath("/admin/paket");
   revalidatePath("/paket");

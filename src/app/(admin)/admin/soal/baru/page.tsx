@@ -17,7 +17,7 @@ export default async function NewQuestionPage() {
         </Link>
         <h1 className="mt-2 text-2xl font-bold text-navy-950">Tambah Soal</h1>
       </div>
-      <QuestionForm topics={topics} initial={{ subject: "TWK", difficulty: "sedang", isActive: "on" }} />
+      <QuestionForm topics={topics} initial={{ subject: "TWK", difficulty: "sedang", examLevel: "normal", isActive: "on" }} />
     </div>
   );
 }
