@@ -9,17 +9,22 @@ import { totalQuestions } from "@/components/paket/PackageCard";
 import { buttonClasses } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { getCurrentUser } from "@/lib/auth/session";
+import { startExamAction } from "@/app/ujian/actions";
+import { findRunningSessionId } from "@/lib/exam/engine";
 import { getPackageBySlug } from "@/lib/data/packages";
 import { kindLabel } from "@/lib/validation/package";
 
 export const metadata: Metadata = { title: "Detail Paket" };
 export const instant = false;
 
-export default async function PackageDetailPage({ params }: PageProps<"/paket/[slug]">) {
+export default async function PackageDetailPage({ params, searchParams }: PageProps<"/paket/[slug]">) {
   await connection();
   const { slug } = await params;
+  const sp = await searchParams;
+  const pesan = typeof sp.pesan === "string" ? sp.pesan.slice(0, 200) : null;
   const [pkg, user] = await Promise.all([getPackageBySlug(slug, { onlyActive: true }), getCurrentUser()]);
   if (!pkg || totalQuestions(pkg) === 0) notFound();
+  const running = user ? await findRunningSessionId(user.id, pkg.id) : null;
   const total = totalQuestions(pkg);
 
   return (
@@ -78,16 +83,20 @@ export default async function PackageDetailPage({ params }: PageProps<"/paket/[s
           </section>
 
           <div className="mt-8">
+            {pesan && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{pesan}</p>}
             {user ? (
-              <button type="button" disabled className={buttonClasses("primary", "lg", "w-full cursor-not-allowed opacity-60 sm:w-auto")}>
-                Mulai Simulasi
-              </button>
+              <form action={startExamAction}>
+                <input type="hidden" name="slug" value={pkg.slug} />
+                <button type="submit" className={buttonClasses("primary", "lg", "w-full sm:w-auto")}>
+                  {running ? "Lanjutkan Ujian" : "Mulai Simulasi"}
+                </button>
+              </form>
             ) : (
               <Link href={`/login?next=${encodeURIComponent(`/paket/${pkg.slug}`)}`} className={buttonClasses("primary", "lg", "w-full sm:w-auto")}>
                 <Lock className="h-4 w-4" /> Masuk untuk memulai
               </Link>
             )}
-            {user && <p className="mt-2 text-sm text-slate-500">Ruang ujian CAT dibuka pada Tahap 5. Tombol ini akan aktif di sana.</p>}
+            {running && <p className="mt-2 text-sm text-slate-500">Anda punya ujian yang sedang berjalan untuk paket ini. Waktu tetap berjalan.</p>}
           </div>
         </Container>
       </main>
