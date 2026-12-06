@@ -1,10 +1,11 @@
+import { tiuHots } from "./tiu-hots";
 import { place, type KeyedSeed } from "./types";
 
 type Row = [topic: string, diff: KeyedSeed["diff"], q: string, correct: string, wrongs: [string, string, string, string], explain: string, tips: string];
 /** Baris dengan urutan opsi tetap (mis. angka berurutan): [topic, diff, q, options, keyIndex, explain, tips] */
 type Fixed = [topic: string, diff: KeyedSeed["diff"], q: string, options: [string, string, string, string, string], key: 0 | 1 | 2 | 3 | 4, explain: string, tips: string];
 
-const mixed: (Row | Fixed)[] = [
+const legacy: (Row | Fixed)[] = [
   // ---- Kemampuan verbal (5)
   ["kemampuan-verbal", "sedang", "Sinonim kata PARADIGMA adalah ....",
     "kerangka berpikir", ["teori usang", "pertentangan pendapat", "penemuan baru", "kebiasaan buruk"],
@@ -126,6 +127,11 @@ const mixed: (Row | Fixed)[] = [
     ["5", "10", "12", "15", "20"], 1,
     "Yang menguasai minimal satu bahasa = 40 - 5 = 35. Rumus gabungan: 25 + 20 - x = 35, maka x = 10.", "Gunakan rumus n(A∪B) = n(A) + n(B) - n(A∩B)."],
 ];
+
+const HOTS_TOPICS = new Set(tiuHots.map((r) => r[0]));
+const TOPIC_ORDER = ["kemampuan-verbal", "analogi", "silogisme", "analitis", "numerik", "deret-angka", "figural", "kemampuan-logika"];
+/** Topik yang sudah di-upgrade memakai versi HOTS; topik lain (analogi, figural) tetap versi awal. */
+const mixed: (Row | Fixed)[] = TOPIC_ORDER.flatMap((topic) => (HOTS_TOPICS.has(topic) ? tiuHots : legacy).filter((r) => r[0] === topic));
 
 export const tiuSeeds: (KeyedSeed & { code: string })[] = mixed.map((row, i) => {
   const [topic, diff, q, a, b, explain, tips] = row as [string, KeyedSeed["diff"], string, unknown, unknown, string, string];
