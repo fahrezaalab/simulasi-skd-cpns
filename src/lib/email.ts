@@ -40,16 +40,50 @@ export async function sendMail({ to, subject, html, text }: MailInput) {
 }
 
 export function resetPasswordEmail(name: string, url: string) {
-  const subject = `Atur ulang password ${siteConfig.name}`;
-  const text = `Halo ${name},\n\nKami menerima permintaan untuk mengatur ulang password akunmu.\nBuka tautan berikut (berlaku 1 jam):\n${url}\n\nJika kamu tidak meminta reset password, abaikan email ini.`;
-  const html = `
-  <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#0b1a3d">
-    <h2 style="color:#17336d">Atur ulang password ${siteConfig.name}</h2>
-    <p>Halo ${escapeHtml(name)},</p>
-    <p>Kami menerima permintaan untuk mengatur ulang password akunmu. Klik tombol di bawah (berlaku 1 jam):</p>
-    <p><a href="${url}" style="display:inline-block;background:#17336d;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold">Buat password baru</a></p>
-    <p style="font-size:12px;color:#64748b">Jika kamu tidak meminta reset password, abaikan email ini.</p>
-  </div>`;
+  const brand = siteConfig.name;
+  const subject = `Atur ulang password ${brand}`;
+  const text = [
+    `Halo ${name},`,
+    "",
+    `Kami menerima permintaan untuk mengatur ulang password akun ${brand} kamu.`,
+    "Buka tautan berikut untuk membuat password baru:",
+    url,
+    "",
+    "Tautan berlaku 1 jam dan hanya bisa dipakai sekali.",
+    "Jika kamu tidak meminta ini, abaikan email ini. Password kamu tidak berubah dan tidak ada tindakan lain yang diperlukan.",
+    "",
+    `${brand} adalah platform latihan mandiri dan tidak berafiliasi dengan BKN atau instansi pemerintah mana pun.`,
+  ].join("\n");
+
+  const safeName = escapeHtml(name);
+  const safeUrl = escapeHtml(url);
+  const html = `<!doctype html>
+<html lang="id"><body style="margin:0;padding:0;background:#f1f5f9">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:24px 12px">
+ <tr><td align="center">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#0b1a3d">
+   <tr><td style="background:#0b1f4d;padding:20px 28px;border-bottom:4px solid #d4a72c">
+     <span style="font-size:20px;font-weight:bold;color:#ffffff;letter-spacing:.3px">${escapeHtml(brand)}</span>
+     <span style="font-size:12px;color:#c9d6f2;margin-left:8px">Simulasi SKD CPNS</span>
+   </td></tr>
+   <tr><td style="padding:28px">
+     <h1 style="margin:0 0 12px;font-size:20px;color:#0b1f4d">Atur ulang password</h1>
+     <p style="margin:0 0 12px;font-size:15px;line-height:1.6">Halo ${safeName},</p>
+     <p style="margin:0 0 20px;font-size:15px;line-height:1.6">Kami menerima permintaan untuk mengatur ulang password akun ${escapeHtml(brand)} kamu. Klik tombol di bawah untuk membuat password baru.</p>
+     <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#17336d;border-radius:10px">
+       <a href="${safeUrl}" style="display:inline-block;padding:13px 24px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none">Atur ulang password</a>
+     </td></tr></table>
+     <p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#475569">Tautan berlaku <b>1 jam</b> dan hanya bisa dipakai sekali. Jika tombol tidak berfungsi, salin tautan ini ke browser:</p>
+     <p style="margin:6px 0 0;font-size:12px;line-height:1.5;word-break:break-all"><a href="${safeUrl}" style="color:#17336d">${safeUrl}</a></p>
+     <p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#475569">Jika kamu tidak meminta ini, abaikan email ini. Password kamu tidak berubah.</p>
+   </td></tr>
+   <tr><td style="background:#f8fafc;padding:16px 28px;font-size:11px;line-height:1.5;color:#64748b">
+     ${escapeHtml(brand)} adalah platform latihan mandiri dan tidak berafiliasi dengan BKN atau instansi pemerintah mana pun.
+   </td></tr>
+  </table>
+ </td></tr>
+</table>
+</body></html>`;
   return { subject, text, html };
 }
 
