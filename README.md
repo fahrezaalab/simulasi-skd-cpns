@@ -89,6 +89,15 @@ Masuk sebagai admin (`npm run db:make-admin -- email`), lalu buka `/admin/soal`:
 - Hanya soal aktif yang dihitung dan tampil saat ujian. Paket yang sudah pernah dikerjakan tidak bisa dihapus; nonaktifkan saja.
 - Tidak ada migrasi baru: tabel paket sudah dibuat di Tahap 3.
 
+## Ujian CAT (Tahap 5)
+
+- Mulai dari `/paket/[slug]`. Server membuat sesi (`exam_sessions`) dengan urutan soal tersimpan dan batas waktu `expires_at` dari jam server. Menutup atau me-refresh halaman tidak menghentikan atau mengulang ujian.
+- `/ujian/[sessionId]`: soal dengan pilihan A-E, panel nomor (dijawab / belum / ragu-ragu), timer dari waktu server, autosave setiap jawaban, tombol Kosongkan dan Ragu-ragu, pintasan keyboard (panah, A-E), konfirmasi sebelum selesai, mode layar penuh opsional.
+- Kunci jawaban, bobot, alasan, dan pembahasan tidak pernah dikirim ke browser selama ujian. Server juga menolak jawaban setelah waktu habis dan memastikan soal/pilihan milik sesi itu.
+- Waktu habis atau tombol Selesai menyelesaikan sesi sekali saja (update bersyarat + `exam_results.session_id` unik), jadi klik ganda tidak membuat hasil ganda.
+- `/hasil/[sessionId]` baru ringkasan nilai dasar; analisis lengkap dan passing grade di Tahap 6.
+- Tanpa migrasi baru.
+
 ## Autentikasi (Tahap 2)
 
 Better Auth (email + password) dengan sesi di database PostgreSQL, lewat Drizzle ORM.
