@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, FileSpreadsheet, History, LayoutDashboard, Library, ListChecks, LogOut, Menu, ShieldCheck, Trophy, X } from "lucide-react";
+import { BookOpen, FileSpreadsheet, History, LayoutDashboard, Library, ListChecks, LogOut, Menu, Settings2, ShieldCheck, Trophy, X } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,7 @@ const nav = [
 const adminNav = [
   { label: "Bank Soal", href: "/admin/soal", icon: Library },
   { label: "Paket Simulasi", href: "/admin/paket", icon: ListChecks },
+  { label: "Pengaturan SKB", href: "/admin/skb", icon: Settings2 },
   { label: "Impor Excel", href: "/admin/soal/import", icon: FileSpreadsheet },
   { label: "Area Peserta", href: "/dashboard", icon: LayoutDashboard },
 ];

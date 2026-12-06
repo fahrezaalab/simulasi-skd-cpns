@@ -11,7 +11,7 @@ export const skbQuestions: SkbSeed[] = [...skbPem, ...skbDb, ...skbJar, ...skbKe
 export const skbSubjectSeeds = [
   { code: "PEM", name: "Pemrograman dan Pengembangan Aplikasi", sortOrder: 11, description: "Algoritma, OOP, web, API, SDLC, pengujian, dan version control." },
   { code: "DB", name: "Database dan Pengelolaan Data", sortOrder: 12, description: "SQL, normalisasi, indeks, transaksi, NoSQL, backup, dan data warehouse." },
-  { code: "JAR", name: "Jaringan dan Infrastruktur TI", sortOrder: 13, description: "Model OSI/TCP-IP, subnetting, routing, server, virtualisasi, dan cloud." },
+  { code: "JAR", name: "Jaringan Komputer dan Infrastruktur TI", sortOrder: 13, description: "Model OSI/TCP-IP, subnetting, routing, server, virtualisasi, dan cloud." },
   { code: "KEM", name: "Keamanan Informasi dan Siber", sortOrder: 14, description: "Kriptografi, serangan web, IAM, risiko, insiden, dan standar keamanan." },
   { code: "ANA", name: "Analisis Sistem dan Tata Kelola TI", sortOrder: 15, description: "Analisis kebutuhan, pemodelan, ITIL, COBIT, SLA, dan audit." },
   { code: "DAT", name: "Data, Statistik, dan Teknologi Digital", sortOrder: 16, description: "Statistik, visualisasi, AI/ML, big data, SPBE, dan transformasi digital." },
