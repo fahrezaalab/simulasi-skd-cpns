@@ -195,3 +195,11 @@ Panduan lengkap menyusul di Tahap 9.
 ## Peningkatan soal SKD (HOTS)
 
 Seluruh 30 soal TWK dan 27 dari 35 soal TIU (verbal, silogisme, analitis, numerik, deret angka, logika) ditulis ulang menjadi soal kasus/penalaran multilangkah; analogi, figural, dan soal TKP (yang sudah berbentuk situasi) dipertahankan. Kode soal tetap sama, sehingga paket dan riwayat hasil tidak berubah, tetapi isi pembahasan lama mengikuti soal terbaru. Semua soal original, bukan soal ujian asli. Jalankan `npm run db:seed` untuk memperbarui basis data (tanpa migrasi).
+
+## Dashboard admin (Tahap 8)
+
+- `/admin`: ringkasan pengguna, ujian, hasil SKD/SKB, bank soal, grafik 14 hari, dan hasil terbaru.
+- `/admin/pengguna`: cari pengguna, ubah peran, aktifkan atau nonaktifkan akun (sesi login langsung dicabut). Admin tidak dapat mengubah akunnya sendiri.
+- `/admin/hasil`: hasil peserta dengan filter SKD/SKB dan ekspor Excel.
+- `/admin/pengaturan`: ambang batas SKD (nilai bukan ketetapan resmi BKN); pengaturan SKB ada di `/admin/skb`.
+- Semua halaman dan aksi memverifikasi peran admin di server.

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, FileSpreadsheet, History, LayoutDashboard, Library, ListChecks, LogOut, Menu, Settings2, ShieldCheck, Trophy, X } from "lucide-react";
+import { BookOpen, ClipboardList, SlidersHorizontal, Users, FileSpreadsheet, History, LayoutDashboard, Library, ListChecks, LogOut, Menu, Settings2, ShieldCheck, Trophy, X } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
@@ -17,9 +17,13 @@ const nav = [
 ];
 
 const adminNav = [
+  { label: "Dashboard Admin", href: "/admin", icon: LayoutDashboard },
+  { label: "Pengguna", href: "/admin/pengguna", icon: Users },
+  { label: "Hasil Peserta", href: "/admin/hasil", icon: ClipboardList },
   { label: "Bank Soal", href: "/admin/soal", icon: Library },
   { label: "Paket Simulasi", href: "/admin/paket", icon: ListChecks },
   { label: "Pengaturan SKB", href: "/admin/skb", icon: Settings2 },
+  { label: "Pengaturan SKD", href: "/admin/pengaturan", icon: SlidersHorizontal },
   { label: "Impor Excel", href: "/admin/soal/import", icon: FileSpreadsheet },
   { label: "Area Peserta", href: "/dashboard", icon: LayoutDashboard },
 ];
@@ -43,7 +47,7 @@ function initials(name: string) {
 export function DashboardShell({ user, variant = "peserta", children }: ShellProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const items = variant === "admin" ? adminNav : user.role === "admin" ? [...nav, { label: "Area Admin", href: "/admin/soal", icon: ShieldCheck }] : nav;
+  const items = variant === "admin" ? adminNav : user.role === "admin" ? [...nav, { label: "Area Admin", href: "/admin", icon: ShieldCheck }] : nav;
 
   const sidebar = (
     <div className="flex h-full flex-col">
