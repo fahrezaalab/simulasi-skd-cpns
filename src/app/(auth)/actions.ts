@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth/auth";
 import { isAuthConfigured } from "@/lib/auth/config";
 import type { AuthFormState } from "@/lib/auth/types";
 import {
+  changePasswordSchema,
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
@@ -43,6 +44,8 @@ function translateAuthError(error: unknown): string {
       return "Akun kamu sedang dinonaktifkan. Hubungi administrator.";
     case "INVALID_TOKEN":
       return "Tautan reset tidak valid atau sudah kedaluwarsa. Silakan minta tautan baru.";
+    case "INVALID_PASSWORD":
+      return "Password saat ini salah.";
     case "PASSWORD_TOO_SHORT":
       return "Password minimal 8 karakter.";
     case "PASSWORD_TOO_LONG":
@@ -140,6 +143,28 @@ export async function resetPasswordAction(_prev: AuthFormState, formData: FormDa
   }
 
   redirect("/login?status=password-diperbarui");
+}
+
+/** Ganti password untuk pengguna yang sedang login (wajib menyebut password saat ini). */
+export async function changePasswordAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const raw = {
+    currentPassword: str(formData, "currentPassword"),
+    password: str(formData, "password"),
+    confirmPassword: str(formData, "confirmPassword"),
+  };
+  const parsed = changePasswordSchema.safeParse(raw);
+  if (!parsed.success) return { status: "error", fieldErrors: toFieldErrors(parsed.error) };
+  if (!isAuthConfigured()) return NOT_CONFIGURED;
+
+  try {
+    await auth.api.changePassword({
+      body: { currentPassword: parsed.data.currentPassword, newPassword: parsed.data.password, revokeOtherSessions: true },
+      headers: await headers(),
+    });
+  } catch (error) {
+    return { status: "error", message: translateAuthError(error) };
+  }
+  return { status: "success", message: "Password berhasil diganti. Perangkat lain otomatis keluar." };
 }
 
 export async function logoutAction() {
