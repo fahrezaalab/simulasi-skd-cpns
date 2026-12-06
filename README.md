@@ -19,51 +19,52 @@ Platform latihan independen, **tidak berafiliasi dengan BKN** atau instansi peme
 
 ## Teknologi
 
-Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Lucide React · Recharts · Supabase (`@supabase/ssr`) · Vercel
+Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Lucide React · Recharts · PostgreSQL (Neon) · Drizzle ORM · Better Auth · Vercel
 
 ## Menjalankan secara lokal
 
-Prasyarat: **Node.js 20.9+** (disarankan 22 LTS) dan npm.
+Prasyarat: **Node.js 20.12+** (disarankan 22 LTS), npm, dan database PostgreSQL (disarankan Neon, gratis).
 
+### 1. Buat database di Neon
+1. Buka https://console.neon.tech dan masuk (GitHub/Google).
+2. **Create project** → nama `simulasi-skd`, region **Singapore**.
+3. Klik **Connect**, salin teks yang diawali `postgresql://...` (connection string).
+
+### 2. Siapkan project
 ```bash
 npm install
-cp .env.example .env.local   # isi nilai Supabase (wajib mulai Tahap 2)
+cp .env.example .env.local     # lalu isi DATABASE_URL dan BETTER_AUTH_SECRET
+npm run db:migrate             # membuat semua tabel dengan satu perintah
 npm run dev
 ```
-
 Buka http://localhost:3000.
+
+Membuat `BETTER_AUTH_SECRET`:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
 
 Perintah lain:
 
 ```bash
-npm run build   # build produksi
-npm start       # menjalankan hasil build
-npm run lint    # pemeriksaan kode
+npm run build           # build produksi
+npm start               # menjalankan hasil build
+npm run lint            # pemeriksaan kode
+npm run db:generate     # buat file migrasi baru setelah mengubah src/db/schema.ts
+npm run db:migrate      # terapkan migrasi ke database
+npm run db:studio       # lihat isi database di browser
+npm run db:make-admin -- email@contoh.id   # jadikan akun sebagai admin
 ```
 
-> Landing page tetap berjalan walau `.env.local` belum diisi, tetapi login/daftar butuh Supabase.
+> `.env.local` berisi password database dan tidak pernah di-commit. Jangan membagikannya.
 
-## Menyiapkan Supabase (wajib mulai Tahap 2)
-
-### Opsi A: Supabase cloud
-1. Buat project di https://supabase.com/dashboard.
-2. Buka **SQL Editor**, jalankan isi file di `supabase/migrations/` secara berurutan (nama file diawali tanggal).
-3. **Authentication → URL Configuration**:
-   - *Site URL*: `http://localhost:3000` (ganti dengan domain Vercel saat produksi).
-   - *Redirect URLs*: tambahkan `http://localhost:3000/**` dan `https://<domain-kamu>/**`.
-4. **Authentication → Email Templates** (agar tautan email bisa dibuka di perangkat mana pun):
-   - *Confirm signup*: salin isi `supabase/templates/confirmation.html`.
-   - *Reset password*: salin isi `supabase/templates/recovery.html`.
-5. **Project Settings → API**: salin *Project URL* dan *anon public key* ke `.env.local`.
-
-### Opsi B: Supabase lokal (butuh Docker)
-```bash
-npx supabase start          # menjalankan Postgres, Auth, dan Mailpit lokal + menerapkan migration
-npx supabase status         # tampilkan URL & ANON_KEY untuk .env.local
-```
-Email (konfirmasi & reset password) bisa dilihat di Mailpit: http://127.0.0.1:54324.
+### Email lupa password
+- **Lokal:** biarkan `SMTP_HOST` kosong. Tautan reset dicetak di terminal tempat `npm run dev` berjalan.
+- **Produksi:** isi `SMTP_*` dan `EMAIL_FROM` di `.env.example` (mis. Gmail App Password, Brevo, atau Resend SMTP).
 
 ## Autentikasi (Tahap 2)
+
+Better Auth (email + password) dengan sesi di database PostgreSQL, lewat Drizzle ORM.
 
 | Rute | Fungsi |
 |---|---|
@@ -71,24 +72,18 @@ Email (konfirmasi & reset password) bisa dilihat di Mailpit: http://127.0.0.1:54
 | `/login` | Masuk; mendukung `?next=` untuk kembali ke halaman tujuan |
 | `/lupa-password` | Kirim tautan reset password |
 | `/reset-password` | Atur password baru (dari tautan email) |
-| `/auth/confirm` | Verifikasi tautan email (token_hash) |
-| `/auth/callback` | Tukar kode PKCE menjadi sesi |
 | `/dashboard` | Dashboard peserta (wajib login) |
+| `/api/auth/*` | Endpoint Better Auth |
 
 Keamanan:
-- Password di-hash oleh Supabase Auth; aplikasi tidak pernah menyimpan password.
+- Password di-hash (scrypt) oleh Better Auth; tidak pernah disimpan sebagai teks asli.
 - Validasi input di browser **dan** di server (Server Action) dengan skema Zod yang sama.
-- `src/proxy.ts` me-refresh sesi dan mengalihkan tamu dari rute terproteksi (`/dashboard`, `/ujian`, `/hasil`, `/profil`, `/admin`); setiap halaman terproteksi juga memverifikasi user di server.
-- Tabel `profiles` memakai RLS: peserta hanya bisa membaca/mengubah profilnya sendiri, dan hanya kolom nama/avatar. Role selalu `peserta` saat mendaftar; kolom `role` dan `is_active` tidak bisa diubah dari frontend.
-- Akun yang dinonaktifkan (`is_active = false`) tidak bisa masuk.
-- Parameter `next` dicek agar tidak bisa dipakai untuk open redirect.
-
-### Menjadikan akun sebagai admin
-Jalankan di SQL Editor (ganti email):
-```sql
-update public.profiles set role = 'admin'
-where id = (select id from auth.users where email = 'admin@contoh.id');
-```
+- Tanpa RLS: seluruh akses data lewat server. Setiap halaman/aksi terproteksi memanggil `requireUser()` atau `requireAdmin()` (`src/lib/auth/session.ts`), dan query selalu difilter `user_id` dari sesi.
+- `src/proxy.ts` mengalihkan tamu tanpa cookie sesi dari `/dashboard`, `/ujian`, `/hasil`, `/profil`, `/admin` (cek cepat; validasi sebenarnya di server).
+- Kolom `role` dan `is_active` tidak bisa diisi dari request pengguna (`input: false`). Role selalu `peserta` saat mendaftar.
+- Akun nonaktif (`is_active = false`) tidak bisa membuat sesi.
+- Token reset berlaku 1 jam, sekali pakai, dan semua sesi lama dicabut setelah password diganti.
+- Rate limit bawaan pada endpoint auth; parameter `next` dicek agar tidak bisa dipakai untuk open redirect.
 
 ## Struktur folder
 
@@ -97,7 +92,7 @@ src/
 ├── app/                  # Rute (App Router)
 │   ├── (auth)/           # Daftar, masuk, lupa & reset password + Server Actions
 │   ├── (peserta)/        # Area peserta (wajib login): dashboard
-│   ├── auth/             # Route handler verifikasi tautan email
+│   ├── api/auth/         # Handler Better Auth
 │   ├── materi            # Placeholder → Tahap 3
 │   ├── paket             # Placeholder → Tahap 4
 │   ├── layout.tsx        # Font, metadata
@@ -112,20 +107,21 @@ src/
 ├── config/site.ts        # Identitas platform & konfigurasi ujian awal
 ├── data/landing.ts       # Konten statis landing (kategori, fitur, FAQ, ...)
 ├── lib/
-│   ├── supabase/         # Supabase client (browser, server, proxy)
-│   ├── auth/             # Helper sesi (getCurrentUser, requireUser)
+│   ├── email.ts          # Pengiriman email (SMTP)
+│   ├── auth/             # Better Auth, helper sesi (requireUser, requireAdmin)
 │   ├── data/             # Akses data (dashboard)
 │   ├── validation/       # Skema Zod
 │   └── utils.ts
 └── types/                # Tipe TypeScript bersama
-supabase/migrations/      # SQL migration
-supabase/templates/       # Template email Supabase
-src/proxy.ts              # Refresh sesi & proteksi rute
+src/db/                   # Skema Drizzle & koneksi PostgreSQL
+drizzle/                  # File migrasi SQL (dibuat drizzle-kit)
+scripts/                  # Skrip bantu (db:make-admin)
+src/proxy.ts              # Proteksi rute lapis pertama
 ```
 
 ## Catatan
 
-- Kolom `users` pada rancangan database memakai tabel `auth.users` bawaan Supabase; data tambahan ada di `public.profiles`.
+- Tabel `users` memuat nama, email, role, dan status aktif (menggantikan pasangan `users` + `profiles` pada rancangan awal).
 - Dashboard membaca tabel `exam_results` yang dibuat di Tahap 3/6. Sebelum itu dashboard menampilkan keadaan kosong.
 
 ## Catatan konten
@@ -136,5 +132,5 @@ src/proxy.ts              # Refresh sesi & proteksi rute
 
 ## Deployment (ringkas)
 
-Push ke GitHub → Import di Vercel → isi Environment Variables sesuai `.env.example` → Deploy.
+Push ke GitHub → Import di Vercel → isi Environment Variables sesuai `.env.example` (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` = domain Vercel, `SMTP_*`) → Deploy. Jalankan `npm run db:migrate` sekali dari komputermu dengan `DATABASE_URL` produksi.
 Panduan lengkap menyusul di Tahap 9.

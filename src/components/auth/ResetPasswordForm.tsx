@@ -7,13 +7,14 @@ import { resetPasswordSchema } from "@/lib/validation/auth";
 import { FormAlert, PasswordField, SubmitButton } from "./FormFields";
 import { useValidatedForm } from "./useValidatedForm";
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm({ token }: { token: string }) {
   const [state, formAction] = useActionState(resetPasswordAction, initialAuthState);
   const { errors, onSubmit, onChange } = useValidatedForm(resetPasswordSchema, state.fieldErrors);
 
   return (
     <form action={formAction} onSubmit={onSubmit} onChange={onChange} noValidate className="space-y-5">
       {state.message && <FormAlert type="error">{state.message}</FormAlert>}
+      <input type="hidden" name="token" value={token} />
       <PasswordField
         label="Password baru"
         name="password"

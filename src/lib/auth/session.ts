@@ -1,40 +1,36 @@
 import "server-only";
 import { cache } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { auth } from "./auth";
+import { isAuthConfigured } from "./config";
+
+export type UserRole = "peserta" | "admin";
 
 export interface CurrentUser {
   id: string;
   email: string;
   fullName: string;
-  role: "peserta" | "admin";
+  role: UserRole;
   isActive: boolean;
 }
 
-/** Ambil user yang sedang login beserta profilnya (di-cache per request). */
+/** Ambil user yang sedang login dari sesi di database (di-cache per request). */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  // Selalu dirender per request, apa pun konfigurasi env saat build.
-  await connection();
-  if (!isSupabaseConfigured()) return null;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  await connection(); // selalu dirender per request
+  if (!isAuthConfigured()) return null;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, role, is_active")
-    .eq("id", user.id)
-    .maybeSingle();
+  const session = await auth.api.getSession({ headers: await headers() }).catch(() => null);
+  if (!session) return null;
 
+  const u = session.user as typeof session.user & { role?: string; isActive?: boolean };
   return {
-    id: user.id,
-    email: user.email ?? "",
-    fullName: profile?.full_name || (user.user_metadata?.full_name as string | undefined) || "Peserta",
-    role: profile?.role === "admin" ? "admin" : "peserta",
-    isActive: profile?.is_active ?? true,
+    id: u.id,
+    email: u.email,
+    fullName: u.name || "Peserta",
+    role: u.role === "admin" ? "admin" : "peserta",
+    isActive: u.isActive !== false,
   };
 });
 
@@ -44,4 +40,17 @@ export async function requireUser(nextPath = "/dashboard") {
   if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   if (!user.isActive) redirect("/login?status=nonaktif");
   return user;
+}
+
+/** Wajib admin. Dipakai untuk halaman & aksi dashboard administrator (Tahap 8). */
+export async function requireAdmin(nextPath = "/admin") {
+  const user = await requireUser(nextPath);
+  if (user.role !== "admin") redirect("/dashboard");
+  return user;
+}
+
+/** Untuk halaman tamu (masuk/daftar): alihkan bila sudah login. */
+export async function redirectIfAuthenticated() {
+  const user = await getCurrentUser();
+  if (user?.isActive) redirect("/dashboard");
 }

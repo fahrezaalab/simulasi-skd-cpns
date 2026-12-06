@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { pool } from "@/db";
 import { examDefaults } from "@/config/site";
 import type { SubjectCode } from "@/types";
 
@@ -37,8 +37,8 @@ interface ResultRow {
   score_tkp: number;
   total_score: number;
   is_passed: boolean | null;
-  created_at: string;
-  exam_packages: { name: string } | { name: string }[] | null;
+  created_at: Date | string;
+  package_name: string | null;
 }
 
 /**
@@ -49,27 +49,36 @@ interface ResultRow {
 export async function getDashboardData(userId: string): Promise<DashboardData> {
   const empty: DashboardData = { history: [], totalExams: 0, averageScore: null, bestScore: null, subjectAverages: null };
 
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("exam_results")
-    .select("id, score_twk, score_tiu, score_tkp, total_score, is_passed, created_at, exam_packages(name)")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  // Tabel exam_results & exam_packages dibuat di Tahap 3/6. Sampai saat itu query ini
+  // gagal dengan aman dan dashboard menampilkan keadaan kosong.
+  // Filter user_id di server memastikan peserta hanya melihat hasil miliknya.
+  let rows: ResultRow[];
+  try {
+    const res = await pool.query<ResultRow>(
+      `select r.id, r.score_twk, r.score_tiu, r.score_tkp, r.total_score, r.is_passed, r.created_at,
+              p.name as package_name
+         from exam_results r
+         left join exam_packages p on p.id = r.package_id
+        where r.user_id = $1
+        order by r.created_at desc
+        limit 50`,
+      [userId],
+    );
+    rows = res.rows;
+  } catch {
+    return empty;
+  }
+  if (rows.length === 0) return empty;
 
-  if (error || !data || data.length === 0) return empty;
-
-  const rows = data as unknown as ResultRow[];
   const history: ExamHistoryItem[] = rows.map((r) => {
-    const pkg = Array.isArray(r.exam_packages) ? r.exam_packages[0] : r.exam_packages;
     return {
       id: r.id,
-      packageName: pkg?.name ?? "Simulasi",
-      date: r.created_at,
-      twk: r.score_twk,
-      tiu: r.score_tiu,
-      tkp: r.score_tkp,
-      total: r.total_score,
+      packageName: r.package_name ?? "Simulasi",
+      date: new Date(r.created_at).toISOString(),
+      twk: Number(r.score_twk),
+      tiu: Number(r.score_tiu),
+      tkp: Number(r.score_tkp),
+      total: Number(r.total_score),
       isPassed: r.is_passed,
     };
   });

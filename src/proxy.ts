@@ -1,13 +1,28 @@
-import type { NextRequest } from "next/server";
-import { updateSession } from "@/lib/supabase/proxy";
+import { NextResponse, type NextRequest } from "next/server";
+import { getSessionCookie } from "better-auth/cookies";
 
-export async function proxy(request: NextRequest) {
-  return updateSession(request);
+/** Awalan rute yang wajib login. */
+const PROTECTED_PREFIXES = ["/dashboard", "/ujian", "/hasil", "/profil", "/admin"];
+
+const isProtected = (path: string) => PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+
+/**
+ * Lapis pertama proteksi: tamu tanpa cookie sesi dialihkan ke /login.
+ * Ini hanya cek cepat keberadaan cookie. Validasi sesi & role yang sebenarnya
+ * dilakukan di server (requireUser / requireAdmin) pada setiap halaman dan aksi.
+ */
+export function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  if (isProtected(pathname) && !getSessionCookie(request)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    url.searchParams.set("next", pathname + search);
+    return NextResponse.redirect(url);
+  }
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: [
-    // Lewati aset statis & gambar.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
-  ],
+  matcher: ["/dashboard/:path*", "/ujian/:path*", "/hasil/:path*", "/profil/:path*", "/admin/:path*"],
 };

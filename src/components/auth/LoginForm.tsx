@@ -8,14 +8,21 @@ import { loginSchema } from "@/lib/validation/auth";
 import { FormAlert, PasswordField, SubmitButton, TextField } from "./FormFields";
 import { useValidatedForm } from "./useValidatedForm";
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm() {
   const [state, formAction] = useActionState(loginAction, initialAuthState);
-  const { errors, onSubmit, onChange } = useValidatedForm(loginSchema, state.fieldErrors);
+  const { errors, onSubmit: validate, onChange } = useValidatedForm(loginSchema, state.fieldErrors);
+
+  // Halaman tujuan setelah login diambil dari ?next= (divalidasi ulang di server).
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const input = e.currentTarget.elements.namedItem("next") as HTMLInputElement | null;
+    if (input) input.value = new URLSearchParams(window.location.search).get("next") ?? "";
+    validate(e);
+  };
 
   return (
     <form action={formAction} onSubmit={onSubmit} onChange={onChange} noValidate className="space-y-5">
       {state.message && <FormAlert type="error">{state.message}</FormAlert>}
-      <input type="hidden" name="next" value={next ?? ""} />
+      <input type="hidden" name="next" defaultValue="" />
       <TextField
         label="Email"
         name="email"
