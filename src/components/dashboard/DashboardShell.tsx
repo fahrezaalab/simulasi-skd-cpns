@@ -93,7 +93,7 @@ export function DashboardShell({ user, variant = "peserta", children }: ShellPro
   return (
     <div className="flex min-h-screen bg-slate-50">
       {/* Sidebar desktop */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-slate-200 bg-white lg:block">{sidebar}</aside>
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-slate-200 bg-white lg:block print:hidden">{sidebar}</aside>
 
       {/* Sidebar mobile */}
       {open && (
@@ -113,7 +113,7 @@ export function DashboardShell({ user, variant = "peserta", children }: ShellPro
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:hidden print:hidden">
           <Logo />
           <button
             onClick={() => setOpen(true)}

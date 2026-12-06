@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ClipboardList } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import type { ExamHistoryItem } from "@/lib/data/dashboard";
@@ -32,6 +33,7 @@ export function HistoryTable({ items }: { items: ExamHistoryItem[] }) {
             <th className="px-5 py-3 text-right font-semibold">TKP</th>
             <th className="px-5 py-3 text-right font-semibold">Total</th>
             <th className="px-5 py-3 font-semibold">Status</th>
+            <th className="px-5 py-3 font-semibold"><span className="sr-only">Detail</span></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -51,6 +53,11 @@ export function HistoryTable({ items }: { items: ExamHistoryItem[] }) {
                 ) : (
                   <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">Belum memenuhi</span>
                 )}
+              </td>
+              <td className="px-5 py-3.5 text-right">
+                <Link href={`/hasil/${h.id}`} className="text-sm font-semibold text-navy-700 hover:text-navy-900">
+                  Detail
+                </Link>
               </td>
             </tr>
           ))}

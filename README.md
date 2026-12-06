@@ -98,6 +98,14 @@ Masuk sebagai admin (`npm run db:make-admin -- email`), lalu buka `/admin/soal`:
 - `/hasil/[sessionId]` baru ringkasan nilai dasar; analisis lengkap dan passing grade di Tahap 6.
 - Tanpa migrasi baru.
 
+## Penilaian dan hasil (Tahap 6)
+
+- Nilai dihitung di server saat ujian selesai: TWK/TIU benar = 5 (salah/kosong = 0), TKP memakai bobot 1-5 per pilihan. Hasil disimpan di `exam_results` (satu hasil per sesi).
+- Status passing grade dibandingkan dengan pengaturan `passing_grade` di tabel `system_settings` (nilai awal hanya contoh; ketetapan CPNS 2027 belum ada). Status keseluruhan hanya untuk paket yang memuat TWK, TIU, dan TKP; latihan per kategori menampilkan status per subtes.
+- `/hasil/[sessionId]`: nama, tanggal, durasi, nilai per subtes dan total, benar/salah/kosong, grafik nilai vs ambang batas, tombol Ulangi Simulasi, dan Unduh/Cetak PDF (dialog cetak browser, pilih "Simpan sebagai PDF"). Tombol pembahasan aktif di Tahap 7.
+- Dashboard memakai hasil nyata: riwayat dengan tautan Detail, rata-rata, rekor, dan capaian per subtes (hanya dari ujian yang memuat subtes itu).
+- Tanpa migrasi baru.
+
 ## Autentikasi (Tahap 2)
 
 Better Auth (email + password) dengan sesi di database PostgreSQL, lewat Drizzle ORM.
