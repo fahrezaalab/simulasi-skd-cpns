@@ -4,9 +4,17 @@ import { skbDb } from "./skb-db";
 import { skbJar } from "./skb-jar";
 import { skbKem } from "./skb-kem";
 import { skbPem } from "./skb-pem";
+import { skbEasyAna, skbEasyDat, skbEasyDb, skbEasyJar, skbEasyKem, skbEasyPem } from "./skb-level-easy";
+import { skbMasterAna, skbMasterDat, skbMasterDb, skbMasterJar, skbMasterKem, skbMasterPem } from "./skb-level-master";
+import { skbNormalAna, skbNormalDat, skbNormalDb, skbNormalJar, skbNormalKem, skbNormalPem } from "./skb-level-normal";
 import type { SkbSeed } from "./skb-types";
 
-export const skbQuestions: SkbSeed[] = [...skbPem, ...skbDb, ...skbJar, ...skbKem, ...skbAna, ...skbDat];
+export const skbQuestions: SkbSeed[] = [
+  ...skbPem, ...skbDb, ...skbJar, ...skbKem, ...skbAna, ...skbDat,
+  ...skbEasyPem, ...skbEasyDb, ...skbEasyJar, ...skbEasyKem, ...skbEasyAna, ...skbEasyDat,
+  ...skbNormalPem, ...skbNormalDb, ...skbNormalJar, ...skbNormalKem, ...skbNormalAna, ...skbNormalDat,
+  ...skbMasterPem, ...skbMasterDb, ...skbMasterJar, ...skbMasterKem, ...skbMasterAna, ...skbMasterDat,
+];
 
 export const skbSubjectSeeds = [
   { code: "PEM", name: "Pemrograman dan Pengembangan Aplikasi", sortOrder: 11, description: "Algoritma, OOP, web, API, SDLC, pengujian, dan version control." },

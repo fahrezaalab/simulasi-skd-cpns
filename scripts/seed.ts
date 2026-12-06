@@ -12,6 +12,7 @@ import { settingSeeds, subjectSeeds, topicSeeds } from "../src/db/seed/catalog";
 import { tiuSeeds } from "../src/db/seed/tiu";
 import { tkpSeeds } from "../src/db/seed/tkp";
 import { twkSeeds } from "../src/db/seed/twk";
+import { levelPack1Tiu, levelPack1Tkp, levelPack1Twk } from "../src/db/seed/level-pack1";
 import { skbPackageSeeds, skbQuestions, skbSubjectSeeds, topicName } from "../src/db/seed/skb-catalog";
 
 for (const file of [".env.local", ".env"]) {
@@ -57,9 +58,9 @@ async function main() {
     // Soal
     const all: { code: string; subject: "TWK" | "TIU" | "TKP"; topic: string; diff: "mudah" | "sedang" | "sulit"; q: string; explain: string; tips: string; opts: { body: string; weight: number; isCorrect: boolean; reason: string | null }[] }[] = [];
 
-    for (const s of twkSeeds) all.push({ code: s.code, subject: "TWK", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map((body, i) => ({ body, weight: i === s.key ? 5 : 0, isCorrect: i === s.key, reason: null })) });
-    for (const s of tiuSeeds) all.push({ code: s.code, subject: "TIU", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map((body, i) => ({ body, weight: i === s.key ? 5 : 0, isCorrect: i === s.key, reason: null })) });
-    for (const s of tkpSeeds) all.push({ code: s.code, subject: "TKP", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map(([body, weight, reason]) => ({ body, weight, isCorrect: false, reason })) });
+    for (const s of [...twkSeeds, ...levelPack1Twk]) all.push({ code: s.code, subject: "TWK", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map((body, i) => ({ body, weight: i === s.key ? 5 : 0, isCorrect: i === s.key, reason: null })) });
+    for (const s of [...tiuSeeds, ...levelPack1Tiu]) all.push({ code: s.code, subject: "TIU", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map((body, i) => ({ body, weight: i === s.key ? 5 : 0, isCorrect: i === s.key, reason: null })) });
+    for (const s of [...tkpSeeds, ...levelPack1Tkp]) all.push({ code: s.code, subject: "TKP", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map(([body, weight, reason]) => ({ body, weight, isCorrect: false, reason })) });
 
     const questionIds: Record<string, string> = {};
     for (const s of all) {
