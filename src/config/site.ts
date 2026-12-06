@@ -28,6 +28,5 @@ export const navLinks = [
   { label: "Beranda", href: "/#beranda" },
   { label: "Kategori", href: "/#kategori" },
   { label: "Fitur", href: "/#fitur" },
-  { label: "Testimoni", href: "/#testimoni" },
   { label: "FAQ", href: "/#faq" },
 ] as const;

@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { examDefaults } from "@/config/site";
-import type { FaqItem, SubjectCode, Testimonial } from "@/types";
+import type { FaqItem, SubjectCode } from "@/types";
 
 /**
  * Konten statis landing page.
@@ -89,31 +89,6 @@ export const steps = [
   { icon: BookOpenCheck, title: "Pelajari materi", description: "Kuasai konsep TWK, TIU, dan TKP per topik." },
   { icon: LayoutGrid, title: "Kerjakan simulasi", description: "110 soal, 100 menit, suasana seperti CAT." },
   { icon: BarChart3, title: "Evaluasi hasil", description: "Baca pembahasan dan ulangi hingga siap." },
-];
-
-/**
- * Testimoni ilustrasi selama masa pengembangan.
- * Ganti dengan testimoni pengguna asli (dengan izin) sebelum peluncuran publik.
- */
-export const testimonials: Testimonial[] = [
-  {
-    name: "Rina A.",
-    role: "Pejuang CPNS · Lulusan S1 Akuntansi",
-    initials: "RA",
-    quote: "Panel nomor soal dan timernya bikin saya terbiasa mengatur waktu. Pembahasan TKP-nya jelas kenapa satu pilihan lebih tinggi bobotnya.",
-  },
-  {
-    name: "Dimas P.",
-    role: "Pejuang CPNS · Fresh graduate",
-    initials: "DP",
-    quote: "Paling suka grafik perkembangannya. Saya jadi tahu TIU numerik saya masih lemah dan fokus latihan di situ.",
-  },
-  {
-    name: "Siti N.",
-    role: "Pejuang CPNS · Guru honorer",
-    initials: "SN",
-    quote: "Bisa latihan per kategori di sela waktu mengajar. Tampilannya rapi dan enak dipakai di HP.",
-  },
 ];
 
 export const faqs: FaqItem[] = [

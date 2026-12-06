@@ -9,7 +9,7 @@ Platform latihan independen, **tidak berafiliasi dengan BKN** atau instansi peme
 |---|---|---|
 | 1 | Setup project & landing page | ✅ Selesai |
 | 2 | Registrasi, login, dashboard peserta | ✅ Selesai |
-| 3 | Database & bank soal | ⏳ |
+| 3 | Database & bank soal | ✅ Selesai |
 | 4 | Paket simulasi | ⏳ |
 | 5 | Halaman ujian CAT | ⏳ |
 | 6 | Penilaian & hasil ujian | ⏳ |
@@ -34,7 +34,7 @@ Prasyarat: **Node.js 20.12+** (disarankan 22 LTS), npm, dan database PostgreSQL 
 ```bash
 npm install
 cp .env.example .env.local     # lalu isi DATABASE_URL dan BETTER_AUTH_SECRET
-npm run db:migrate             # membuat semua tabel dengan satu perintah
+npm run db:setup               # membuat semua tabel + mengisi 110 soal contoh (migrate + seed)
 npm run dev
 ```
 Buka http://localhost:3000.
@@ -52,6 +52,8 @@ npm start               # menjalankan hasil build
 npm run lint            # pemeriksaan kode
 npm run db:generate     # buat file migrasi baru setelah mengubah src/db/schema.ts
 npm run db:migrate      # terapkan migrasi ke database
+npm run db:seed         # isi/ perbarui bank soal contoh, topik, pengaturan, paket awal (aman diulang)
+npm run db:setup        # db:migrate lalu db:seed
 npm run db:studio       # lihat isi database di browser
 npm run db:make-admin -- email@contoh.id   # jadikan akun sebagai admin
 ```
@@ -61,6 +63,24 @@ npm run db:make-admin -- email@contoh.id   # jadikan akun sebagai admin
 ### Email lupa password
 - **Lokal:** biarkan `SMTP_HOST` kosong. Tautan reset dicetak di terminal tempat `npm run dev` berjalan.
 - **Produksi:** isi `SMTP_*` dan `EMAIL_FROM` di `.env.example` (mis. Gmail App Password, Brevo, atau Resend SMTP).
+
+## Database & bank soal (Tahap 3)
+
+Skema (Drizzle, `src/db/schema.ts`) mencakup: `users` (profil digabung di sini), `sessions`/`accounts`/`verifications` (Better Auth), `subjects`, `topics`, `questions`, `question_options`, `media`, `exam_packages`, `exam_package_questions`, `exam_sessions`, `exam_answers`, `exam_results`, dan `system_settings`, lengkap dengan foreign key.
+
+**Data contoh** (`npm run db:seed`): 30 soal TWK, 35 soal TIU, 45 soal TKP, seluruhnya soal original untuk latihan, masing-masing dengan 5 pilihan, pembahasan, tips, topik, dan tingkat kesulitan. Soal TKP memiliki bobot 1 sampai 5 beserta alasan tiap pilihan. Seed juga membuat 21 topik, pengaturan awal, dan 4 paket awal (Full Test, Latihan TWK, TIU, TKP). Seed dapat dijalankan berulang tanpa menggandakan data, dan tidak menimpa pengaturan yang sudah diubah admin.
+
+**Penilaian:** setiap pilihan menyimpan `weight`. TWK/TIU: benar = 5, salah = 0. TKP: 1 sampai 5. Kunci jawaban, bobot, dan alasan hanya dibaca oleh kode server; halaman ujian (Tahap 5) tidak akan mengirimnya ke peserta sebelum ujian selesai.
+
+**Passing grade:** disimpan di `system_settings.passing_grade` sebagai nilai awal yang dapat diubah admin. Ambang batas CPNS 2027 belum ditetapkan, jadi nilai awal hanya contoh.
+
+### Manajemen bank soal (admin)
+Masuk sebagai admin (`npm run db:make-admin -- email`), lalu buka `/admin/soal`:
+- Daftar soal dengan pencarian, filter kategori/tingkat/status, dan paginasi
+- Tambah, edit, dan hapus soal (TWK/TIU: satu kunci; TKP: bobot 1-5 + alasan)
+- Upload gambar soal figural (PNG/JPEG/GIF/WEBP, maks 1 MB; tipe dicek dari isi berkas)
+- Impor massal dari Excel di `/admin/soal/import` (templat dapat diunduh; semua baris divalidasi dulu, jika ada yang salah tidak ada yang disimpan)
+- Soal yang sudah dipakai pada paket/ujian tidak dapat dihapus; nonaktifkan saja
 
 ## Autentikasi (Tahap 2)
 
@@ -127,7 +147,6 @@ src/proxy.ts              # Proteksi rute lapis pertama
 ## Catatan konten
 
 - Angka statistik di landing masih mengikuti target bank soal awal; akan diambil dari database setelah Tahap 3.
-- Testimoni masih ilustrasi dan diberi label. Ganti dengan testimoni pengguna asli (dengan izin) sebelum rilis.
 - Passing grade CPNS 2027 belum ditetapkan; nilainya akan dapat dikonfigurasi admin.
 
 ## Deployment (ringkas)
