@@ -2,6 +2,8 @@ import "server-only";
 import { createHash, randomInt } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { getPassingGrade } from "@/lib/data/settings";
+import { evaluate } from "@/lib/exam/scoring";
 import {
   examAnswers,
   examPackageQuestions,
@@ -237,6 +239,17 @@ export async function finalizeSession(sessionId: string, userId: string, reason:
       }
     }
     const blank = s.questionOrder.length - rows.length;
+
+    // Status ambang batas dari pengaturan admin; hanya berlaku untuk paket yang memuat TWK, TIU, dan TKP.
+    const counts = { TWK: 0, TIU: 0, TKP: 0 };
+    const subj = await tx
+      .select({ code: subjects.code, n: sql<number>`count(*)::int` })
+      .from(questions)
+      .innerJoin(subjects, eq(subjects.id, questions.subjectId))
+      .where(inArray(questions.id, s.questionOrder))
+      .groupBy(subjects.code);
+    for (const x of subj) counts[x.code] = x.n;
+    const evaluation = evaluate(score, counts, await getPassingGrade());
     const finished = s.finishedAt ?? new Date();
 
     await tx
@@ -252,6 +265,7 @@ export async function finalizeSession(sessionId: string, userId: string, reason:
         correctCount: correct,
         wrongCount: wrong,
         blankCount: blank,
+        isPassed: evaluation.passed,
         durationSeconds: Math.max(0, Math.round((finished.getTime() - s.startedAt.getTime()) / 1000)),
       })
       .onConflictDoNothing({ target: examResults.sessionId });

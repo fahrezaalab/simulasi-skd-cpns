@@ -39,12 +39,16 @@ interface ResultRow {
   is_passed: boolean | null;
   created_at: Date | string;
   package_name: string | null;
+  session_id: string;
+  n_twk: number;
+  n_tiu: number;
+  n_tkp: number;
 }
 
 /**
  * Ambil ringkasan dashboard peserta.
  * Tabel exam_results dibuat pada Tahap 3/6; sebelum itu fungsi ini mengembalikan data kosong.
- * RLS memastikan peserta hanya bisa membaca hasil miliknya sendiri.
+ * Filter user_id memastikan peserta hanya membaca hasil miliknya sendiri.
  */
 export async function getDashboardData(userId: string): Promise<DashboardData> {
   const empty: DashboardData = { history: [], totalExams: 0, averageScore: null, bestScore: null, subjectAverages: null };
@@ -55,10 +59,19 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
   let rows: ResultRow[];
   try {
     const res = await pool.query<ResultRow>(
-      `select r.id, r.score_twk, r.score_tiu, r.score_tkp, r.total_score, r.is_passed, r.created_at,
-              p.name as package_name
+      `select r.id, r.session_id, r.score_twk, r.score_tiu, r.score_tkp, r.total_score, r.is_passed, r.created_at,
+              p.name as package_name, c.n_twk, c.n_tiu, c.n_tkp
          from exam_results r
          left join exam_packages p on p.id = r.package_id
+         join exam_sessions es on es.id = r.session_id
+         cross join lateral (
+           select count(*) filter (where sj.code = 'TWK')::int as n_twk,
+                  count(*) filter (where sj.code = 'TIU')::int as n_tiu,
+                  count(*) filter (where sj.code = 'TKP')::int as n_tkp
+             from jsonb_array_elements_text(es.question_order) qid
+             join questions q on q.id = qid::uuid
+             join subjects sj on sj.id = q.subject_id
+         ) c
         where r.user_id = $1
         order by r.created_at desc
         limit 50`,
@@ -72,7 +85,7 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
 
   const history: ExamHistoryItem[] = rows.map((r) => {
     return {
-      id: r.id,
+      id: r.session_id,
       packageName: r.package_name ?? "Simulasi",
       date: new Date(r.created_at).toISOString(),
       twk: Number(r.score_twk),
@@ -86,16 +99,30 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
   const totals = history.map((h) => h.total);
   const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
+  // Capaian per subtes dihitung hanya dari ujian yang memuat subtes tersebut (latihan TWK tidak menurunkan TIU).
+  const sum = { TWK: [0, 0], TIU: [0, 0], TKP: [0, 0] } as Record<SubjectCode, [number, number]>;
+  for (const r of rows) {
+    const pairs: [SubjectCode, number, number][] = [
+      ["TWK", Number(r.score_twk), Number(r.n_twk) * 5],
+      ["TIU", Number(r.score_tiu), Number(r.n_tiu) * 5],
+      ["TKP", Number(r.score_tkp), Number(r.n_tkp) * 5],
+    ];
+    for (const [code, score, max] of pairs) {
+      if (max > 0) {
+        sum[code][0] += score;
+        sum[code][1] += max;
+      }
+    }
+  }
+  const pct = (code: SubjectCode) => (sum[code][1] > 0 ? Math.round((sum[code][0] / sum[code][1]) * 100) : 0);
+  const anySubject = sum.TWK[1] + sum.TIU[1] + sum.TKP[1] > 0;
+
   return {
     history,
     totalExams: history.length,
     averageScore: Math.round(avg(totals)),
     bestScore: Math.max(...totals),
-    subjectAverages: {
-      TWK: Math.round((avg(history.map((h) => h.twk)) / MAX_SCORE.TWK) * 100),
-      TIU: Math.round((avg(history.map((h) => h.tiu)) / MAX_SCORE.TIU) * 100),
-      TKP: Math.round((avg(history.map((h) => h.tkp)) / MAX_SCORE.TKP) * 100),
-    },
+    subjectAverages: anySubject ? { TWK: pct("TWK"), TIU: pct("TIU"), TKP: pct("TKP") } : null,
   };
 }
 
