@@ -116,6 +116,9 @@ export interface ExamPayload {
   packageName: string;
   participantName: string;
   categoryCode: "SKD" | "SKB";
+  /** Level dan mode yang dipilih saat sesi dimulai (tidak dapat diubah selama ujian). */
+  examLevel: "easy" | "normal" | "master" | null;
+  mode: "full" | "latihan" | "mini";
   /** Waktu server saat payload dibuat dan batas akhir (ms epoch) untuk timer di klien. */
   serverNow: number;
   expiresAt: number;
@@ -184,7 +187,7 @@ export async function loadExam(sessionId: string, userId: string, participantNam
 
   return {
     state: "ok",
-    payload: { sessionId, packageName: pkg?.name ?? "Simulasi", participantName, categoryCode: pkg?.category === "SKB" ? "SKB" : "SKD", serverNow: Date.now(), expiresAt: s.expiresAt.getTime(), questions: list, answers },
+    payload: { sessionId, packageName: pkg?.name ?? "Simulasi", participantName, categoryCode: pkg?.category === "SKB" ? "SKB" : "SKD", examLevel: s.examLevel, mode: s.examMode, serverNow: Date.now(), expiresAt: s.expiresAt.getTime(), questions: list, answers },
   };
 }
 

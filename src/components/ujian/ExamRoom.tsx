@@ -217,7 +217,7 @@ export function ExamRoom({ payload }: { payload: ExamPayload }) {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4">
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-navy-950">{payload.packageName}</p>
+            <p className="truncate text-sm font-bold text-navy-950">{payload.packageName}{payload.examLevel && !payload.packageName.toUpperCase().includes(payload.examLevel.toUpperCase()) ? ` · ${payload.examLevel.toUpperCase()}` : ""}</p>
             <p className="truncate text-xs text-slate-600">{payload.participantName}</p>
             <p className="hidden items-center gap-1.5 text-xs text-slate-500 sm:flex" aria-live="polite">
               <Shield className="h-3 w-3" aria-hidden />
