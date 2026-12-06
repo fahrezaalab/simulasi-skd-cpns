@@ -1,0 +1,131 @@
+/**
+ * Seed bank soal, topik, pengaturan, dan paket awal. Aman dijalankan berulang (idempotent):
+ * soal dikenali lewat seed_key sehingga tidak terduplikasi.
+ * Pemakaian: npm run db:seed
+ */
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import * as schema from "../src/db/schema";
+import { settingSeeds, subjectSeeds, topicSeeds } from "../src/db/seed/catalog";
+import { tiuSeeds } from "../src/db/seed/tiu";
+import { tkpSeeds } from "../src/db/seed/tkp";
+import { twkSeeds } from "../src/db/seed/twk";
+
+for (const file of [".env.local", ".env"]) {
+  try {
+    process.loadEnvFile(file);
+  } catch {}
+}
+
+if (!process.env.DATABASE_URL) {
+  console.error("✖ DATABASE_URL belum diisi di .env.local");
+  process.exit(1);
+}
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const db = drizzle(pool, { schema });
+const L = ["A", "B", "C", "D", "E"] as const;
+
+async function main() {
+  await db.transaction(async (tx) => {
+    // Subtes
+    for (const s of subjectSeeds) {
+      await tx
+        .insert(schema.subjects)
+        .values(s)
+        .onConflictDoUpdate({ target: schema.subjects.code, set: { name: s.name, description: s.description, sortOrder: s.sortOrder } });
+    }
+    const subjects = await tx.select().from(schema.subjects);
+    const subjectId = Object.fromEntries(subjects.map((s) => [s.code, s.id])) as Record<"TWK" | "TIU" | "TKP", string>;
+
+    // Topik
+    const topicId: Record<string, string> = {};
+    for (const code of ["TWK", "TIU", "TKP"] as const) {
+      for (const [i, t] of topicSeeds[code].entries()) {
+        const [row] = await tx
+          .insert(schema.topics)
+          .values({ subjectId: subjectId[code], slug: t.slug, name: t.name, sortOrder: i + 1 })
+          .onConflictDoUpdate({ target: [schema.topics.subjectId, schema.topics.slug], set: { name: t.name, sortOrder: i + 1 } })
+          .returning();
+        topicId[`${code}:${t.slug}`] = row.id;
+      }
+    }
+
+    // Soal
+    const all: { code: string; subject: "TWK" | "TIU" | "TKP"; topic: string; diff: "mudah" | "sedang" | "sulit"; q: string; explain: string; tips: string; opts: { body: string; weight: number; isCorrect: boolean; reason: string | null }[] }[] = [];
+
+    for (const s of twkSeeds) all.push({ code: s.code, subject: "TWK", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map((body, i) => ({ body, weight: i === s.key ? 5 : 0, isCorrect: i === s.key, reason: null })) });
+    for (const s of tiuSeeds) all.push({ code: s.code, subject: "TIU", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map((body, i) => ({ body, weight: i === s.key ? 5 : 0, isCorrect: i === s.key, reason: null })) });
+    for (const s of tkpSeeds) all.push({ code: s.code, subject: "TKP", topic: s.topic, diff: s.diff, q: s.q, explain: s.explain, tips: s.tips, opts: s.options.map(([body, weight, reason]) => ({ body, weight, isCorrect: false, reason })) });
+
+    const questionIds: Record<string, string> = {};
+    for (const s of all) {
+      const values = {
+        seedKey: s.code,
+        subjectId: subjectId[s.subject],
+        topicId: topicId[`${s.subject}:${s.topic}`] ?? null,
+        body: s.q,
+        difficulty: s.diff,
+        explanation: s.explain,
+        tips: s.tips,
+      };
+      const [q] = await tx
+        .insert(schema.questions)
+        .values(values)
+        .onConflictDoUpdate({ target: schema.questions.seedKey, set: values })
+        .returning();
+      questionIds[s.code] = q.id;
+
+      for (const [i, o] of s.opts.entries()) {
+        const v = { questionId: q.id, label: L[i], body: o.body, weight: o.weight, isCorrect: o.isCorrect, reason: o.reason };
+        await tx
+          .insert(schema.questionOptions)
+          .values(v)
+          .onConflictDoUpdate({ target: [schema.questionOptions.questionId, schema.questionOptions.label], set: v });
+      }
+    }
+
+    // Pengaturan (tidak menimpa nilai yang sudah diubah admin)
+    for (const s of settingSeeds) {
+      await tx.insert(schema.systemSettings).values({ key: s.key, value: s.value, description: s.description }).onConflictDoNothing();
+    }
+
+    // Paket awal
+    const subjectQuestionIds = (sub: "TWK" | "TIU" | "TKP") => all.filter((a) => a.subject === sub).map((a) => questionIds[a.code]);
+    const packs = [
+      { slug: "simulasi-skd-full", name: "Simulasi SKD Full Test", kind: "full" as const, description: "110 soal: 30 TWK, 35 TIU, 45 TKP.", duration: 100, ids: [...subjectQuestionIds("TWK"), ...subjectQuestionIds("TIU"), ...subjectQuestionIds("TKP")] },
+      { slug: "latihan-twk", name: "Latihan TWK", kind: "twk" as const, description: "Latihan Tes Wawasan Kebangsaan.", duration: 30, ids: subjectQuestionIds("TWK") },
+      { slug: "latihan-tiu", name: "Latihan TIU", kind: "tiu" as const, description: "Latihan Tes Intelegensia Umum.", duration: 35, ids: subjectQuestionIds("TIU") },
+      { slug: "latihan-tkp", name: "Latihan TKP", kind: "tkp" as const, description: "Latihan Tes Karakteristik Pribadi.", duration: 45, ids: subjectQuestionIds("TKP") },
+    ];
+    for (const p of packs) {
+      const [pkg] = await tx
+        .insert(schema.examPackages)
+        .values({ slug: p.slug, name: p.name, kind: p.kind, description: p.description, durationMinutes: p.duration })
+        .onConflictDoNothing()
+        .returning();
+      const pkgId = pkg?.id ?? (await tx.select().from(schema.examPackages).where(eq(schema.examPackages.slug, p.slug)))[0].id;
+      const existing = await tx.select().from(schema.examPackageQuestions).where(eq(schema.examPackageQuestions.packageId, pkgId));
+      if (existing.length === 0) {
+        await tx.insert(schema.examPackageQuestions).values(p.ids.map((questionId, i) => ({ packageId: pkgId, questionId, position: i + 1 })));
+      }
+    }
+  });
+
+  const counts = await db
+    .select({ code: schema.subjects.code, id: schema.subjects.id })
+    .from(schema.subjects);
+  for (const c of counts) {
+    const rows = await db.select({ id: schema.questions.id }).from(schema.questions).where(eq(schema.questions.subjectId, c.id));
+    console.log(`  ${c.code}: ${rows.length} soal`);
+  }
+  console.log("✔ Seed selesai.");
+}
+
+main()
+  .catch((e) => {
+    console.error("✖ Seed gagal:", e.message);
+    process.exitCode = 1;
+  })
+  .finally(() => pool.end());

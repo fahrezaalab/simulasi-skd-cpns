@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, History, LayoutDashboard, ListChecks, LogOut, Menu, Trophy, X } from "lucide-react";
+import { BookOpen, FileSpreadsheet, History, LayoutDashboard, Library, ListChecks, LogOut, Menu, ShieldCheck, Trophy, X } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
@@ -16,8 +16,16 @@ const nav = [
   { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
 ];
 
+const adminNav = [
+  { label: "Bank Soal", href: "/admin/soal", icon: Library },
+  { label: "Impor Excel", href: "/admin/soal/import", icon: FileSpreadsheet },
+  { label: "Area Peserta", href: "/dashboard", icon: LayoutDashboard },
+];
+
 interface ShellProps {
-  user: { fullName: string; email: string };
+  user: { fullName: string; email: string; role?: "peserta" | "admin" };
+  /** "admin" menampilkan menu administrator; selain itu menu peserta. */
+  variant?: "peserta" | "admin";
   children: React.ReactNode;
 }
 
@@ -30,17 +38,18 @@ function initials(name: string) {
     .join("");
 }
 
-export function DashboardShell({ user, children }: ShellProps) {
+export function DashboardShell({ user, variant = "peserta", children }: ShellProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const items = variant === "admin" ? adminNav : user.role === "admin" ? [...nav, { label: "Area Admin", href: "/admin/soal", icon: ShieldCheck }] : nav;
 
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center px-5">
         <Logo />
       </div>
-      <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Menu peserta">
-        {nav.map((item) => {
+      <nav className="flex-1 space-y-1 px-3 py-4" aria-label={variant === "admin" ? "Menu administrator" : "Menu peserta"}>
+        {items.map((item) => {
           const active = item.href === pathname;
           return (
             <Link

@@ -7,5 +7,5 @@ export const instant = false;
 /** Layout area peserta: wajib login (diverifikasi di server). */
 export default async function PesertaLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
-  return <DashboardShell user={{ fullName: user.fullName, email: user.email }}>{children}</DashboardShell>;
+  return <DashboardShell user={{ fullName: user.fullName, email: user.email, role: user.role }}>{children}</DashboardShell>;
 }
