@@ -13,12 +13,12 @@ export interface Readiness {
 type PkgLike = { id: string; mode: "full" | "latihan" | "mini"; examLevel: "easy" | "normal" | "master" | null; composition: Record<string, number> | null };
 
 /** Jumlah soal aktif per kode subtes pada satu level (kolam soal untuk Mini Tryout). */
-export async function poolCounts(level: NonNullable<PkgLike["examLevel"]>) {
+export async function poolCounts(level: PkgLike["examLevel"]) {
   const rows = await db
     .select({ code: subjects.code, n: sql<number>`count(*)::int` })
     .from(questions)
     .innerJoin(subjects, eq(subjects.id, questions.subjectId))
-    .where(and(eq(questions.isActive, true), eq(questions.examLevel, level)))
+    .where(and(eq(questions.isActive, true), level ? eq(questions.examLevel, level) : undefined))
     .groupBy(subjects.code);
   return Object.fromEntries(rows.map((r) => [r.code, r.n])) as Record<string, number>;
 }
@@ -28,7 +28,8 @@ export async function poolCounts(level: NonNullable<PkgLike["examLevel"]>) {
  * yang bertingkat sama mencukupi. Paket lama tanpa komposisi dianggap siap bila punya soal.
  */
 export async function packageReadiness(pkg: PkgLike): Promise<Readiness> {
-  if (!pkg.composition || !pkg.examLevel) return { ok: true, rows: [], message: null };
+  // Paket tanpa komposisi, atau paket berlevel non-mini tanpa level, dianggap siap. Mini tanpa level = campuran semua level.
+  if (!pkg.composition || (!pkg.examLevel && pkg.mode !== "mini")) return { ok: true, rows: [], message: null };
   const need = pkg.composition;
   let have: Record<string, number>;
   if (pkg.mode === "mini") {
@@ -39,7 +40,7 @@ export async function packageReadiness(pkg: PkgLike): Promise<Readiness> {
       .from(examPackageQuestions)
       .innerJoin(questions, eq(questions.id, examPackageQuestions.questionId))
       .innerJoin(subjects, eq(subjects.id, questions.subjectId))
-      .where(and(eq(examPackageQuestions.packageId, pkg.id), eq(questions.isActive, true), eq(questions.examLevel, pkg.examLevel)))
+      .where(and(eq(examPackageQuestions.packageId, pkg.id), eq(questions.isActive, true), eq(questions.examLevel, pkg.examLevel!)))
       .groupBy(subjects.code);
     have = Object.fromEntries(r.map((x) => [x.code, x.n]));
   }

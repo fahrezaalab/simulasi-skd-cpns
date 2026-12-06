@@ -47,7 +47,13 @@ export default async function PackagesPage({ searchParams }: PageProps<"/paket">
   const rawDiff = typeof sp.kesulitan === "string" ? sp.kesulitan : "semua";
   const diff = ujian === "skb" && DIFFS.some((d) => d.key === rawDiff) ? rawDiff : "semua";
 
-  const [levelPackages, listed] = await Promise.all([getLevelPackages(ujian === "skb" ? "SKB" : "SKD"), listPackages({ onlyActive: true, category: ujian === "skb" ? "SKB" : "SKD" })]);
+  const [levelPackages, listedBase, miniCampuran] = await Promise.all([
+    getLevelPackages(ujian === "skb" ? "SKB" : "SKD"),
+    listPackages({ onlyActive: true, category: ujian === "skb" ? "SKB" : "SKD" }),
+    // Mini Tryout campuran (tanpa level) ikut tampil di daftar ini; Mini per level ada di /mini.
+    ujian === "skb" ? Promise.resolve([]) : listPackages({ onlyActive: true, category: "SKD", mode: "mini" }),
+  ]);
+  const listed = [...listedBase, ...miniCampuran.filter((p) => !p.examLevel)];
   // Full Test berlevel tampil pada kartu level; daftar di bawah memuat paket lain.
   const all = listed.filter((p) => totalQuestions(p) > 0 && !(p.examLevel && p.mode === "full"));
   const shown = all.filter((p) => {

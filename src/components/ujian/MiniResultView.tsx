@@ -18,7 +18,7 @@ export function MiniResultView({ r, participantName }: { r: MiniResult; particip
         <p className="text-sm text-navy-100 print:text-slate-600">SiapSKD · Hasil Mini Tryout</p>
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{r.packageName}</h1>
         <p className="mt-1 text-sm text-navy-100 print:text-slate-600">
-          {participantName} · {r.exam} · Level {LEVEL_INFO[r.level].label} · {dateFmt.format(r.finishedAt)} WIB
+          {participantName} · {r.exam} · Level {r.level ? LEVEL_INFO[r.level].label : "Campuran"} · {dateFmt.format(r.finishedAt)} WIB
         </p>
         <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
           <p className="text-5xl font-extrabold tabular-nums">

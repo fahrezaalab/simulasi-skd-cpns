@@ -52,7 +52,9 @@ async function withCounts(rows: Omit<PackageRow, "counts" | "totalAssigned">[]):
   }
   return rows.map((r) => {
     const m = map.get(r.id);
-    return { ...r, counts: m?.counts ?? {}, totalAssigned: m?.total ?? 0 };
+    // Mini Tryout: soal dipilih acak saat dimulai, jadi jumlahnya mengikuti komposisi paket.
+    const counts = r.mode === "mini" && r.composition ? (r.composition as PackageRow["counts"]) : (m?.counts ?? {});
+    return { ...r, counts, totalAssigned: m?.total ?? 0 };
   });
 }
 

@@ -249,6 +249,23 @@ async function main() {
         }
       }
     }
+
+    // Mini Tryout campuran per kategori SKD (10 soal, 11 menit): soal dipilih acak dari semua level.
+    for (const code of ["TWK", "TIU", "TKP"] as const) {
+      const have = pool.filter((q) => q.code === code).length;
+      await upsertPackage({
+        slug: `mini-campuran-${code.toLowerCase()}`,
+        name: `Mini Tryout ${code}`,
+        description: `10 soal ${code}, 11 menit. Soal dipilih acak dari semua level (EASY, NORMAL, MASTER) setiap kali dimulai.`,
+        kind: "lainnya",
+        categoryId: schema.SKD_CATEGORY_ID,
+        examLevel: null,
+        mode: "mini",
+        composition: { [code]: 10 },
+        durationMinutes: 11,
+        isActive: have >= 10,
+      });
+    }
   });
 
   const counts = await db

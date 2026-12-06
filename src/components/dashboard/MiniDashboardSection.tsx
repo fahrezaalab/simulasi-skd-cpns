@@ -29,7 +29,7 @@ export function MiniDashboardSection({ data }: { data: MiniDashboard }) {
               <li key={h.sessionId} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
                 <div>
                   <p className="font-medium text-navy-900">{h.packageName}</p>
-                  <p className="text-xs text-slate-500">{h.exam} · {LEVEL_INFO[h.level].label} · {dateFmt.format(new Date(h.date))}</p>
+                  <p className="text-xs text-slate-500">{h.exam} · {h.level ? LEVEL_INFO[h.level].label : "Campuran"} · {dateFmt.format(new Date(h.date))}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="font-semibold tabular-nums">{h.score}/{h.max} ({h.percent}%)</span>
