@@ -41,6 +41,7 @@ export const auth = betterAuth({
       // input: false → tidak bisa diisi/diubah dari request pengguna.
       role: { type: "string", defaultValue: "peserta", input: false },
       isActive: { type: "boolean", defaultValue: true, input: false },
+      mustChangePassword: { type: "boolean", defaultValue: false, input: false },
     },
   },
   session: {

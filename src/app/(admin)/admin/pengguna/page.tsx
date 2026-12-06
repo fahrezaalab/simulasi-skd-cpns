@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { requireAdmin } from "@/lib/auth/session";
+import { ResetPasswordButton } from "@/components/admin/ResetPasswordButton";
 import { setUserActiveAction, setUserRoleAction } from "./actions";
 
 export const metadata: Metadata = { title: "Pengguna" };
@@ -52,6 +53,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                   <td className="px-4 py-3">
                     {self ? <span className="block text-right text-xs text-slate-400">-</span> : (
                       <div className="flex justify-end gap-2">
+                        <ResetPasswordButton id={u.id} name={u.name} />
                         <form action={setUserRoleAction}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="role" value={u.role === "admin" ? "peserta" : "admin"} /><button type="submit" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">{u.role === "admin" ? "Jadikan peserta" : "Jadikan admin"}</button></form>
                         <form action={setUserActiveAction}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="active" value={u.is_active ? "0" : "1"} /><button type="submit" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">{u.is_active ? "Nonaktifkan" : "Aktifkan"}</button></form>
                       </div>

@@ -31,3 +31,20 @@ export async function savePassingGradeAction(_prev: PassingGradeState, formData:
   revalidatePath("/admin/pengaturan");
   return { status: "ok", message: "Ambang batas disimpan. Hasil ujian yang sudah selesai tidak berubah." };
 }
+
+const contactSchema = z.object({ text: z.string().trim().max(300) });
+
+/** Teks kontak admin yang tampil di halaman Lupa Password (mis. email atau WhatsApp). */
+export async function saveAdminContactAction(_prev: PassingGradeState, formData: FormData): Promise<PassingGradeState> {
+  const admin = await requireAdmin("/admin/pengaturan");
+  const parsed = contactSchema.safeParse({ text: formData.get("text") ?? "" });
+  if (!parsed.success) return { status: "error", message: "Teks kontak maksimal 300 karakter." };
+  const value = { text: parsed.data.text };
+  await db
+    .insert(systemSettings)
+    .values({ key: "admin_contact", value, description: "Kontak admin untuk bantuan lupa password", updatedBy: admin.id })
+    .onConflictDoUpdate({ target: systemSettings.key, set: { value, updatedBy: admin.id, updatedAt: new Date() } });
+  revalidatePath("/admin/pengaturan");
+  revalidatePath("/lupa-password");
+  return { status: "ok", message: "Kontak admin disimpan." };
+}
