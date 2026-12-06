@@ -4,6 +4,8 @@ import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { PackageCard, totalQuestions } from "@/components/paket/PackageCard";
 import { Container } from "@/components/ui/Container";
+import { LevelCards } from "@/components/paket/LevelCards";
+import { getLevelPackages } from "@/lib/data/levels";
 import { listPackages } from "@/lib/data/packages";
 import { cn } from "@/lib/utils";
 import { connection } from "next/server";
@@ -45,7 +47,9 @@ export default async function PackagesPage({ searchParams }: PageProps<"/paket">
   const rawDiff = typeof sp.kesulitan === "string" ? sp.kesulitan : "semua";
   const diff = ujian === "skb" && DIFFS.some((d) => d.key === rawDiff) ? rawDiff : "semua";
 
-  const all = (await listPackages({ onlyActive: true, category: ujian === "skb" ? "SKB" : "SKD" })).filter((p) => totalQuestions(p) > 0);
+  const [levelPackages, listed] = await Promise.all([getLevelPackages(ujian === "skb" ? "SKB" : "SKD"), listPackages({ onlyActive: true, category: ujian === "skb" ? "SKB" : "SKD" })]);
+  // Full Test berlevel tampil pada kartu level; daftar di bawah memuat paket lain.
+  const all = listed.filter((p) => totalQuestions(p) > 0 && !(p.examLevel && p.mode === "full"));
   const shown = all.filter((p) => {
     if (diff !== "semua" && (diff === "campuran" ? p.difficulty !== null : p.difficulty !== diff)) return false;
     if (active === "semua") return true;
@@ -79,6 +83,12 @@ export default async function PackagesPage({ searchParams }: PageProps<"/paket">
               </Link>
             ))}
           </nav>
+          <section aria-labelledby="level-title" className="mt-8">
+            <h2 id="level-title" className="text-lg font-bold text-navy-900">Full Test per level</h2>
+            <p className="mb-4 mt-1 text-sm text-slate-500">Pilih level yang sesuai kemampuanmu. Setiap level hanya berisi soal level itu.</p>
+            <LevelCards exam={ujian === "skb" ? "SKB" : "SKD"} packages={levelPackages} />
+          </section>
+          <h2 className="mt-10 text-lg font-bold text-navy-900">Paket latihan lainnya</h2>
           <nav aria-label="Filter paket" className="mt-4 flex flex-wrap gap-2">
             {FILTERS.map((f) => (
               <Link

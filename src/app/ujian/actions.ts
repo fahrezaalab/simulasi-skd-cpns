@@ -11,9 +11,9 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export async function startExamAction(formData: FormData) {
   const slug = formData.get("slug");
   if (typeof slug !== "string" || !SLUG.test(slug)) redirect("/paket");
-  const user = await requireUser(`/paket/${slug}`);
+  const user = await requireUser(slug.startsWith("mini-") ? "/mini" : `/paket/${slug}`);
   const res = await startOrResumeSession(user.id, slug);
-  if (!res.ok) redirect(`/paket/${slug}?pesan=${encodeURIComponent(res.message)}`);
+  if (!res.ok) redirect(`${slug.startsWith("mini-") ? "/mini" : `/paket/${slug}`}?pesan=${encodeURIComponent(res.message)}`);
   redirect(`/ujian/${res.sessionId}`);
 }
 

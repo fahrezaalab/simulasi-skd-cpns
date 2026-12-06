@@ -20,6 +20,8 @@ import {
   getRecommendations,
   getSkbDashboardData,
 } from "@/lib/data/dashboard";
+import { MiniDashboardSection } from "@/components/dashboard/MiniDashboardSection";
+import { getMiniDashboard } from "@/lib/data/mini";
 import { SkbHistoryTable } from "@/components/dashboard/SkbHistoryTable";
 
 /** Halaman ini bergantung pada sesi login, jadi dirender per request (tidak diprerender). */
@@ -45,12 +47,13 @@ export default async function DashboardPage({
   searchParams,
 }: PageProps<"/dashboard">) {
   const user = await requireUser();
-  const [data, skb, params] = await Promise.all([
+  const [data, skb, mini, params] = await Promise.all([
     getDashboardData(user.id),
     getSkbDashboardData(user.id),
+    getMiniDashboard(user.id),
     searchParams,
   ]);
-  const tab = params.ujian === "skb" ? "skb" : "skd";
+  const tab = params.ujian === "skb" ? "skb" : params.ujian === "mini" ? "mini" : "skd";
   const recommendations = getRecommendations(data);
   const firstName = user.fullName.split(/\s+/)[0];
 
@@ -95,23 +98,31 @@ export default async function DashboardPage({
       </section>
 
       {/* Dua ujian terpisah */}
-      <section className="grid gap-4 md:grid-cols-2" aria-label="Pilih ujian">
+      <section className="grid gap-4 md:grid-cols-3" aria-label="Pilih ujian">
         {[
           {
             key: "skd",
-            title: "Simulasi SKD CPNS",
-            meta: "110 soal · 100 menit",
+            title: "FULL TEST SKD",
+            meta: "110 soal · 100 menit · EASY / NORMAL / MASTER",
             sub: `${data.totalExams} simulasi selesai`,
             href: "/dashboard",
             start: "/paket",
           },
           {
             key: "skb",
-            title: "SKB Pranata Komputer Ahli",
-            meta: "80 soal · 90 menit",
+            title: "FULL TEST SKB",
+            meta: "80 soal · 90 menit · EASY / NORMAL / MASTER",
             sub: `${skb.totalExams} simulasi selesai`,
             href: "/dashboard?ujian=skb",
             start: "/paket?ujian=skb",
+          },
+          {
+            key: "mini",
+            title: "MINI TRYOUT",
+            meta: "10 soal · 12 menit · SKD & SKB",
+            sub: `${mini.total} mini selesai`,
+            href: "/dashboard?ujian=mini",
+            start: "/mini",
           },
         ].map((c) => (
           <div
@@ -138,7 +149,9 @@ export default async function DashboardPage({
         ))}
       </section>
 
-      {tab === "skb" ? (
+      {tab === "mini" ? (
+        <MiniDashboardSection data={mini} />
+      ) : tab === "skb" ? (
         <>
           <section
             className="grid gap-4 sm:grid-cols-3"

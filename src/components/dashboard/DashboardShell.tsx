@@ -3,14 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, BookOpen, ClipboardList, SlidersHorizontal, Users, FileSpreadsheet, History, LayoutDashboard, Library, ListChecks, LogOut, Menu, Settings2, ShieldCheck, Trophy, X } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardList, SlidersHorizontal, Users, FileSpreadsheet, History, LayoutDashboard, Library, ListChecks, LogOut, Menu, Settings2, ShieldCheck, Trophy, X, Zap } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
 
 const nav = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Paket Simulasi", href: "/paket", icon: ListChecks },
+  { label: "Full Test", href: "/paket", icon: ListChecks },
+  { label: "Mini Tryout", href: "/mini", icon: Zap },
   { label: "Materi", href: "/materi", icon: BookOpen },
   { label: "Riwayat Ujian", href: "/dashboard#riwayat", icon: History },
   { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
