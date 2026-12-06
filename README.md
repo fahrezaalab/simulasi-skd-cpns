@@ -82,6 +82,13 @@ Masuk sebagai admin (`npm run db:make-admin -- email`), lalu buka `/admin/soal`:
 - Impor massal dari Excel di `/admin/soal/import` (templat dapat diunduh; semua baris divalidasi dulu, jika ada yang salah tidak ada yang disimpan)
 - Soal yang sudah dipakai pada paket/ujian tidak dapat dihapus; nonaktifkan saja
 
+## Paket simulasi (Tahap 4)
+
+- Peserta: `/paket` menampilkan paket aktif (jumlah soal, durasi, komposisi TWK/TIU/TKP) dengan filter jenis, dan `/paket/[slug]` menampilkan detail serta aturan. Tombol mulai ujian aktif di Tahap 5.
+- Admin: `/admin/paket` untuk menambah, mengedit, mengaktifkan/menonaktifkan, dan menghapus paket, termasuk memilih soal dari bank soal, durasi, acak soal/pilihan, dan tingkat kesulitan.
+- Hanya soal aktif yang dihitung dan tampil saat ujian. Paket yang sudah pernah dikerjakan tidak bisa dihapus; nonaktifkan saja.
+- Tidak ada migrasi baru: tabel paket sudah dibuat di Tahap 3.
+
 ## Autentikasi (Tahap 2)
 
 Better Auth (email + password) dengan sesi di database PostgreSQL, lewat Drizzle ORM.

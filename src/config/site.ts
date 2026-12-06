@@ -26,6 +26,7 @@ export const examDefaults = {
 
 export const navLinks = [
   { label: "Beranda", href: "/#beranda" },
+  { label: "Paket", href: "/paket" },
   { label: "Kategori", href: "/#kategori" },
   { label: "Fitur", href: "/#fitur" },
   { label: "FAQ", href: "/#faq" },

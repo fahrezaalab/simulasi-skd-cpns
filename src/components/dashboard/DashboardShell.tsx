@@ -18,6 +18,7 @@ const nav = [
 
 const adminNav = [
   { label: "Bank Soal", href: "/admin/soal", icon: Library },
+  { label: "Paket Simulasi", href: "/admin/paket", icon: ListChecks },
   { label: "Impor Excel", href: "/admin/soal/import", icon: FileSpreadsheet },
   { label: "Area Peserta", href: "/dashboard", icon: LayoutDashboard },
 ];

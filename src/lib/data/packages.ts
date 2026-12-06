@@ -1,0 +1,119 @@
+import "server-only";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { examPackageQuestions, examPackages, questions, subjects } from "@/db/schema";
+
+export interface PackageRow {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  kind: "full" | "twk" | "tiu" | "tkp" | "tingkat_kesulitan" | "lainnya";
+  difficulty: "mudah" | "sedang" | "sulit" | null;
+  durationMinutes: number;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  isActive: boolean;
+  /** Jumlah soal aktif per kategori (yang benar-benar akan muncul saat ujian). */
+  counts: { TWK: number; TIU: number; TKP: number };
+  /** Total soal di paket, termasuk yang nonaktif. */
+  totalAssigned: number;
+}
+
+const emptyCounts = () => ({ TWK: 0, TIU: 0, TKP: 0 });
+
+async function withCounts(rows: Omit<PackageRow, "counts" | "totalAssigned">[]): Promise<PackageRow[]> {
+  if (rows.length === 0) return [];
+  const agg = await db
+    .select({
+      packageId: examPackageQuestions.packageId,
+      subject: subjects.code,
+      active: sql<number>`count(*) filter (where ${questions.isActive})::int`,
+      total: sql<number>`count(*)::int`,
+    })
+    .from(examPackageQuestions)
+    .innerJoin(questions, eq(questions.id, examPackageQuestions.questionId))
+    .innerJoin(subjects, eq(subjects.id, questions.subjectId))
+    .groupBy(examPackageQuestions.packageId, subjects.code);
+
+  const map = new Map<string, { counts: PackageRow["counts"]; total: number }>();
+  for (const a of agg) {
+    const cur = map.get(a.packageId) ?? { counts: emptyCounts(), total: 0 };
+    cur.counts[a.subject] = a.active;
+    cur.total += a.total;
+    map.set(a.packageId, cur);
+  }
+  return rows.map((r) => {
+    const m = map.get(r.id);
+    return { ...r, counts: m?.counts ?? emptyCounts(), totalAssigned: m?.total ?? 0 };
+  });
+}
+
+const packageColumns = {
+  id: examPackages.id,
+  slug: examPackages.slug,
+  name: examPackages.name,
+  description: examPackages.description,
+  kind: examPackages.kind,
+  difficulty: examPackages.difficulty,
+  durationMinutes: examPackages.durationMinutes,
+  shuffleQuestions: examPackages.shuffleQuestions,
+  shuffleOptions: examPackages.shuffleOptions,
+  isActive: examPackages.isActive,
+};
+
+const kindOrder = sql`case ${examPackages.kind} when 'full' then 0 when 'twk' then 1 when 'tiu' then 2 when 'tkp' then 3 else 4 end`;
+
+/** Daftar paket. Peserta hanya melihat yang aktif; admin melihat semuanya. */
+export async function listPackages(opts: { onlyActive: boolean }) {
+  const rows = await db
+    .select(packageColumns)
+    .from(examPackages)
+    .where(opts.onlyActive ? eq(examPackages.isActive, true) : undefined)
+    .orderBy(kindOrder, asc(examPackages.name));
+  return withCounts(rows);
+}
+
+export async function getPackageBySlug(slug: string, opts: { onlyActive: boolean }) {
+  const rows = await db
+    .select(packageColumns)
+    .from(examPackages)
+    .where(and(eq(examPackages.slug, slug), opts.onlyActive ? eq(examPackages.isActive, true) : undefined))
+    .limit(1);
+  return (await withCounts(rows))[0] ?? null;
+}
+
+export async function getPackageForEdit(id: string) {
+  const rows = await db.select(packageColumns).from(examPackages).where(eq(examPackages.id, id)).limit(1);
+  if (rows.length === 0) return null;
+  const selected = await db
+    .select({ questionId: examPackageQuestions.questionId })
+    .from(examPackageQuestions)
+    .where(eq(examPackageQuestions.packageId, id))
+    .orderBy(asc(examPackageQuestions.position));
+  return { ...rows[0], questionIds: selected.map((s) => s.questionId) };
+}
+
+export interface SelectableQuestion {
+  id: string;
+  subject: "TWK" | "TIU" | "TKP";
+  body: string;
+  difficulty: "mudah" | "sedang" | "sulit";
+  isActive: boolean;
+}
+
+/** Seluruh soal di bank untuk dipilih ke dalam paket (urut kategori lalu kode soal). */
+export async function listSelectableQuestions(): Promise<SelectableQuestion[]> {
+  const rows = await db
+    .select({
+      id: questions.id,
+      subject: subjects.code,
+      body: sql<string>`left(${questions.body}, 140)`,
+      difficulty: questions.difficulty,
+      isActive: questions.isActive,
+    })
+    .from(questions)
+    .innerJoin(subjects, eq(subjects.id, questions.subjectId))
+    .orderBy(asc(subjects.sortOrder), asc(questions.seedKey), asc(questions.createdAt));
+  return rows;
+}

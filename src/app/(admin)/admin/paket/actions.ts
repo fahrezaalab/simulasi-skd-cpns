@@ -1,0 +1,110 @@
+"use server";
+
+import { eq, inArray } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { db } from "@/db";
+import { examPackageQuestions, examPackages, questions } from "@/db/schema";
+import { requireAdmin } from "@/lib/auth/session";
+import {
+  formToPackageValues,
+  packageErrors,
+  packageSchema,
+  valuesToPackageInput,
+  type PackageFormValues,
+} from "@/lib/validation/package";
+
+export interface PackageFormState {
+  status: "idle" | "error";
+  message?: string;
+  fieldErrors?: Record<string, string>;
+  values?: PackageFormValues;
+}
+
+const pgCode = (e: unknown) => (e as { code?: string; cause?: { code?: string } }).code ?? (e as { cause?: { code?: string } }).cause?.code;
+
+/** Tambah atau ubah paket beserta daftar soalnya. Hanya admin; validasi diulang di server. */
+export async function savePackageAction(_prev: PackageFormState, formData: FormData): Promise<PackageFormState> {
+  await requireAdmin("/admin/paket");
+  const id = typeof formData.get("id") === "string" ? (formData.get("id") as string) : "";
+  const values = formToPackageValues(formData);
+
+  const parsed = packageSchema.safeParse(valuesToPackageInput(values));
+  if (!parsed.success) return { status: "error", fieldErrors: packageErrors(parsed.error), values };
+  const d = parsed.data;
+  const questionIds = [...new Set(d.questionIds)];
+
+  // Semua soal harus benar-benar ada di bank soal.
+  const found = await db.select({ id: questions.id }).from(questions).where(inArray(questions.id, questionIds));
+  if (found.length !== questionIds.length) {
+    return { status: "error", fieldErrors: { questionIds: "Ada soal yang tidak ditemukan di bank soal. Muat ulang halaman lalu pilih lagi." }, values };
+  }
+
+  const base = {
+    slug: d.slug,
+    name: d.name,
+    description: d.description || null,
+    kind: d.kind,
+    difficulty: d.difficulty || null,
+    durationMinutes: d.durationMinutes,
+    shuffleQuestions: d.shuffleQuestions,
+    shuffleOptions: d.shuffleOptions,
+    isActive: d.isActive,
+  };
+
+  try {
+    await db.transaction(async (tx) => {
+      let packageId = id;
+      if (id) {
+        const updated = await tx.update(examPackages).set(base).where(eq(examPackages.id, id)).returning({ id: examPackages.id });
+        if (updated.length === 0) throw new Error("NOT_FOUND");
+        await tx.delete(examPackageQuestions).where(eq(examPackageQuestions.packageId, id));
+      } else {
+        const [row] = await tx.insert(examPackages).values(base).returning({ id: examPackages.id });
+        packageId = row.id;
+      }
+      await tx.insert(examPackageQuestions).values(questionIds.map((questionId, i) => ({ packageId, questionId, position: i + 1 })));
+    });
+  } catch (e) {
+    if (pgCode(e) === "23505") return { status: "error", fieldErrors: { slug: "Alamat paket ini sudah dipakai paket lain." }, values };
+    if (e instanceof Error && e.message === "NOT_FOUND") return { status: "error", message: "Paket tidak ditemukan. Mungkin sudah dihapus.", values };
+    console.error("[paket] simpan gagal", e);
+    return { status: "error", message: "Gagal menyimpan paket. Coba lagi.", values };
+  }
+
+  revalidatePath("/admin/paket");
+  revalidatePath("/paket");
+  redirect("/admin/paket?status=tersimpan");
+}
+
+/** Aktifkan atau nonaktifkan paket dari daftar. */
+export async function togglePackageAction(formData: FormData) {
+  await requireAdmin("/admin/paket");
+  const id = formData.get("id");
+  const next = formData.get("next") === "1";
+  if (typeof id !== "string" || !id) return;
+  await db.update(examPackages).set({ isActive: next }).where(eq(examPackages.id, id));
+  revalidatePath("/admin/paket");
+  revalidatePath("/paket");
+}
+
+export interface DeletePackageState {
+  status: "idle" | "error";
+  message?: string;
+}
+
+export async function deletePackageAction(_prev: DeletePackageState, formData: FormData): Promise<DeletePackageState> {
+  await requireAdmin("/admin/paket");
+  const id = formData.get("id");
+  if (typeof id !== "string" || !id) return { status: "error", message: "ID paket tidak valid." };
+  try {
+    await db.delete(examPackages).where(eq(examPackages.id, id));
+  } catch (e) {
+    if (pgCode(e) === "23503") return { status: "error", message: "Paket ini sudah pernah dikerjakan peserta. Nonaktifkan saja lewat halaman Edit." };
+    console.error("[paket] hapus gagal", e);
+    return { status: "error", message: "Gagal menghapus paket." };
+  }
+  revalidatePath("/admin/paket");
+  revalidatePath("/paket");
+  redirect("/admin/paket?status=terhapus");
+}
