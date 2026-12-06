@@ -21,7 +21,8 @@ export interface MiniResult {
   sessionId: string;
   packageName: string;
   exam: "SKD" | "SKB";
-  level: ExamLevel;
+  /** null = paket campuran semua level. */
+  level: ExamLevel | null;
   total: number;
   correct: number;
   wrong: number;
@@ -52,7 +53,7 @@ export async function getMiniResult(sessionId: string, userId: string): Promise<
       from exam_sessions es join exam_results r on r.session_id = es.id join exam_packages p on p.id = es.package_id join exam_categories c on c.id = p.category_id
      where es.id = ${sessionId} and es.user_id = ${userId} and es.exam_mode = 'mini'`);
   const h = head.rows[0];
-  if (!h || !h.level) return null;
+  if (!h) return null;
   const exam: "SKD" | "SKB" = h.cat === "SKB" ? "SKB" : "SKD";
 
   const per = await db.execute<{ code: string; total: number; answered: number; correct: number; score: number }>(sql`
@@ -88,7 +89,9 @@ export async function getMiniResult(sessionId: string, userId: string): Promise<
   const max = h.max_score ?? h.order.length * 5;
   const percent = max > 0 ? Math.round((Number(h.total_score) / max) * 100) : 0;
   const level = h.level;
-  const next = percent >= 70 && level !== "master"
+  const next = !level
+    ? { exam, level: (percent >= 70 ? "normal" : "easy") as ExamLevel, reason: percent >= 70 ? `Capaianmu ${percent}% sudah baik. Coba Mini Tryout level NORMAL atau MASTER.` : `Capaianmu ${percent}%. Perkuat dasar dulu lewat Mini Tryout level EASY.` }
+    : percent >= 70 && level !== "master"
     ? { exam, level: nextLevel(level), reason: `Capaianmu ${percent}% sudah baik, coba naik ke level ${nextLevel(level).toUpperCase()}.` }
     : percent < 40 && level !== "easy"
       ? { exam, level: prevLevel(level), reason: `Capaianmu ${percent}%. Perkuat dasar dulu di level ${prevLevel(level).toUpperCase()} sebelum melanjutkan.` }
@@ -112,7 +115,7 @@ export async function getMiniResult(sessionId: string, userId: string): Promise<
     mastered: groups.filter((g) => g.percent >= 70),
     improve: groups.filter((g) => g.percent < 70),
     nextMini: next,
-    fullTestLevel: percent >= 70 ? level : level === "easy" ? "easy" : prevLevel(level),
+    fullTestLevel: !level ? (percent >= 70 ? "normal" : "easy") : percent >= 70 ? level : level === "easy" ? "easy" : prevLevel(level),
   };
 }
 
@@ -120,7 +123,7 @@ export interface MiniHistoryItem {
   sessionId: string;
   packageName: string;
   exam: "SKD" | "SKB";
-  level: ExamLevel;
+  level: ExamLevel | null;
   score: number;
   max: number;
   percent: number;
@@ -136,7 +139,7 @@ export interface MiniDashboard {
 
 export async function getMiniDashboard(userId: string): Promise<MiniDashboard> {
   try {
-    const res = await db.execute<{ session_id: string; name: string; cat: string; level: ExamLevel; total_score: number; max_score: number | null; n: number; created_at: Date | string }>(sql`
+    const res = await db.execute<{ session_id: string; name: string; cat: string; level: ExamLevel | null; total_score: number; max_score: number | null; n: number; created_at: Date | string }>(sql`
       select r.session_id, p.name, c.code as cat, es.exam_level as level, r.total_score, r.max_score, jsonb_array_length(es.question_order)::int as n, r.created_at
         from exam_results r join exam_sessions es on es.id = r.session_id join exam_packages p on p.id = r.package_id join exam_categories c on c.id = p.category_id
        where r.user_id = ${userId} and es.exam_mode = 'mini' order by r.created_at desc limit 50`);

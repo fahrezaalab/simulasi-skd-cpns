@@ -55,15 +55,15 @@ export async function startOrResumeSession(userId: string, slug: string): Promis
   if (!ready.ok) return { ok: false, message: `Paket ini belum tersedia. ${ready.message}` };
 
   let ids: string[];
-  if (pkg.mode === "mini" && pkg.composition && pkg.examLevel) {
-    // Mini Tryout: 10 soal dipilih acak dari kolam soal aktif pada level terpilih, sesuai komposisi kategori.
+  if (pkg.mode === "mini" && pkg.composition) {
+    // Mini Tryout: soal dipilih acak dari kolam soal aktif pada level terpilih (atau semua level bila paket campuran), sesuai komposisi kategori.
     ids = [];
     for (const [code, n] of Object.entries(pkg.composition)) {
       const picked = await db
         .select({ id: questions.id })
         .from(questions)
         .innerJoin(subjects, eq(subjects.id, questions.subjectId))
-        .where(and(eq(subjects.code, code as never), eq(questions.isActive, true), eq(questions.examLevel, pkg.examLevel)))
+        .where(and(eq(subjects.code, code as never), eq(questions.isActive, true), pkg.examLevel ? eq(questions.examLevel, pkg.examLevel) : undefined))
         .orderBy(sql`random()`)
         .limit(n);
       ids.push(...picked.map((r) => r.id));
