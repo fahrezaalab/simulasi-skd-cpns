@@ -4,6 +4,7 @@ import { EXAM_LEVELS, FULL_COMPOSITION, MINI_KINDS } from "@/config/levels";
 import { SUBJECT_SHORT, type AnySubjectCode } from "@/config/categories";
 import { requireAdmin } from "@/lib/auth/session";
 import { levelStats } from "@/lib/data/questions";
+import { getLevelUsage } from "@/lib/data/admin-stats";
 
 export const metadata: Metadata = { title: "Bank Soal per Level" };
 export const instant = false;
@@ -17,7 +18,7 @@ function need(exam: "SKD" | "SKB", code: string) {
 
 export default async function LevelStatsPage() {
   await requireAdmin("/admin/level");
-  const stats = await levelStats();
+  const [stats, usage] = await Promise.all([levelStats(), getLevelUsage()]);
   const get = (code: string, level: string) => stats.find((s) => s.code === code && s.level === level) ?? { published: 0, draft: 0 };
   const groups: { exam: "SKD" | "SKB"; codes: string[] }[] = [
     { exam: "SKD", codes: ["TWK", "TIU", "TKP"] },
@@ -64,6 +65,24 @@ export default async function LevelStatsPage() {
           </div>
         </section>
       ))}
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <h2 className="border-b border-slate-200 px-5 py-4 font-semibold text-navy-900">Pemakaian per jenis ujian, mode, dan level</h2>
+        {usage.length === 0 ? <p className="px-5 py-8 text-sm text-slate-500">Belum ada sesi selesai.</p> : (
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <tr><th className="px-4 py-3">Ujian</th><th className="px-4 py-3">Mode</th><th className="px-4 py-3">Level</th><th className="px-4 py-3 text-right">Sesi selesai</th><th className="px-4 py-3 text-right">Rata-rata capaian</th></tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {usage.map((u) => (
+                <tr key={`${u.exam}${u.mode}${u.level}`}>
+                  <td className="px-4 py-3">{u.exam}</td><td className="px-4 py-3">{u.mode === "mini" ? "Mini" : u.mode === "full" ? "Full" : "Latihan"}</td>
+                  <td className="px-4 py-3">{u.level.toUpperCase()}</td><td className="px-4 py-3 text-right tabular-nums">{u.sessions}</td><td className="px-4 py-3 text-right tabular-nums">{u.avgPercent}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
     </div>
   );
 }

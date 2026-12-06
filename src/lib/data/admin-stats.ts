@@ -92,3 +92,17 @@ export async function listAdminResults(opts: { category?: "SKD" | "SKB"; q?: str
     twk: n(x.score_twk), tiu: n(x.score_tiu), tkp: n(x.score_tkp), isPassed: x.is_passed, durationSeconds: n(x.duration_seconds), createdAt: new Date(x.created_at).toISOString(),
   }));
 }
+
+export type LevelUsageRow = { exam: string; mode: string; level: string; sessions: number; avgPercent: number };
+
+/** Sesi selesai per jenis ujian, mode (full/mini), dan level. */
+export async function getLevelUsage(): Promise<LevelUsageRow[]> {
+  const r = await db.execute<LevelUsageRow>(sql`
+    select c.code as exam, es.exam_mode::text as mode, es.exam_level::text as level, count(*)::int as sessions,
+           coalesce(round(avg(case when coalesce(res.max_score,0) > 0 then res.total_score * 100.0 / res.max_score end)), 0)::int as "avgPercent"
+      from exam_sessions es join exam_results res on res.session_id = es.id
+      join exam_packages p on p.id = es.package_id join exam_categories c on c.id = p.category_id
+     where es.finished_at is not null and es.exam_level is not null
+     group by c.code, es.exam_mode, es.exam_level order by c.code, es.exam_mode, es.exam_level`);
+  return r.rows;
+}

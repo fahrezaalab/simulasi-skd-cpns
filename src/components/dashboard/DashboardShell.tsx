@@ -12,6 +12,7 @@ const nav = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Full Test", href: "/paket", icon: ListChecks },
   { label: "Mini Tryout", href: "/mini", icon: Zap },
+  { label: "Analisis Performa", href: "/analisis", icon: BarChart3 },
   { label: "Materi", href: "/materi", icon: BookOpen },
   { label: "Riwayat Ujian", href: "/dashboard#riwayat", icon: History },
   { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
