@@ -31,6 +31,8 @@ export const users = pgTable("users", {
   image: text("image"),
   role: userRole("role").notNull().default("peserta"),
   isActive: boolean("is_active").notNull().default(true),
+  /** Peserta boleh menyembunyikan namanya dari leaderboard publik. */
+  showOnLeaderboard: boolean("show_on_leaderboard").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()

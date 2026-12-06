@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, CheckCircle2, Clock, RotateCcw, Timer } from "lucide-react";
+import { AlertCircle, BookOpen, CheckCircle2, Clock, RotateCcw, Timer } from "lucide-react";
 import { startExamAction } from "@/app/ujian/actions";
 import { PrintButton } from "@/components/ujian/PrintButton";
 import { ResultChart, type ChartRow } from "@/components/ujian/ResultChart";
@@ -142,7 +142,7 @@ export default async function ResultPage({ params }: PageProps<"/hasil/[sessionI
       </p>
 
       <div className="flex flex-wrap gap-3 print:hidden">
-        <span className={cn(buttonClasses("primary", "md"), "cursor-not-allowed opacity-60")} aria-disabled="true" title="Tersedia di Tahap 7">Lihat Pembahasan (segera hadir)</span>
+        <Link href={`/hasil/${sessionId}/pembahasan`} className={buttonClasses("primary", "md")}><BookOpen className="h-4 w-4" /> Lihat Pembahasan</Link>
         <form action={startExamAction}>
           <input type="hidden" name="slug" value={r.packageSlug} />
           <button type="submit" className={buttonClasses("gold", "md")}><RotateCcw className="h-4 w-4" /> Ulangi Simulasi</button>

@@ -15,6 +15,13 @@
       "when": 1796538321810,
       "tag": "0001_bank_soal_ujian",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796543219228,
+      "tag": "0002_leaderboard_visibility",
+      "breakpoints": true
     }
   ]
 }

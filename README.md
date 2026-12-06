@@ -106,6 +106,12 @@ Masuk sebagai admin (`npm run db:make-admin -- email`), lalu buka `/admin/soal`:
 - Dashboard memakai hasil nyata: riwayat dengan tautan Detail, rata-rata, rekor, dan capaian per subtes (hanya dari ujian yang memuat subtes itu).
 - Tanpa migrasi baru.
 
+## Pembahasan dan leaderboard (Tahap 7)
+
+- `/hasil/[sessionId]/pembahasan`: soal, lima pilihan (urutan sama dengan saat ujian), kunci jawaban, jawabanmu, status benar/salah/kosong, alasan tiap pilihan, pembahasan, dan tips. Untuk TKP ditampilkan bobot tiap pilihan dan poin yang didapat. Ada filter (semua, benar, salah, kosong, ragu-ragu) dan navigasi nomor. Halaman hanya terbuka untuk pemilik sesi yang sudah selesai; selama ujian berlangsung peserta dikembalikan ke ruang ujian. Bentuk datanya (`src/lib/review/types.ts`) netral terhadap jenis ujian agar bisa dipakai ulang modul SKB.
+- `/leaderboard` (publik): nilai terbaik tiap peserta, filter jenis simulasi (lengkap, TWK, TIU, TKP) dan periode (semua, bulan ini, minggu ini, zona waktu WIB). Seri dipecah durasi tercepat. Nama disingkat ("Sari P."), email tidak pernah tampil, dan peserta bisa menyembunyikan namanya sendiri.
+- Ada migrasi baru (`0002_leaderboard_visibility`: kolom `users.show_on_leaderboard`). Jalankan `npm run db:setup` (atau `npm run db:migrate`) setelah menarik branch ini.
+
 ## Autentikasi (Tahap 2)
 
 Better Auth (email + password) dengan sesi di database PostgreSQL, lewat Drizzle ORM.
