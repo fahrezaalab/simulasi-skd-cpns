@@ -3,6 +3,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isAPIError } from "better-auth/api";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { users } from "@/db/schema";
 import { auth } from "@/lib/auth/auth";
 import { isAuthConfigured } from "@/lib/auth/config";
 import type { AuthFormState } from "@/lib/auth/types";
@@ -111,6 +114,9 @@ export async function forgotPasswordAction(_prev: AuthFormState, formData: FormD
   const parsed = forgotPasswordSchema.safeParse(raw);
   if (!parsed.success) return { status: "error", fieldErrors: toFieldErrors(parsed.error), values: raw };
   if (!isAuthConfigured()) return { ...NOT_CONFIGURED, values: raw };
+  if (!process.env.SMTP_HOST) {
+    return { status: "error", message: "Pengiriman email belum aktif. Hubungi admin untuk mereset passwordmu.", values: raw };
+  }
 
   try {
     await auth.api.requestPasswordReset({
@@ -156,6 +162,10 @@ export async function changePasswordAction(_prev: AuthFormState, formData: FormD
   if (!parsed.success) return { status: "error", fieldErrors: toFieldErrors(parsed.error) };
   if (!isAuthConfigured()) return NOT_CONFIGURED;
 
+  // Ambil sesi SEBELUM mengganti password: perubahan password menerbitkan sesi baru dan mencabut yang lama.
+  const before = await auth.api.getSession({ headers: await headers() }).catch(() => null);
+  if (!before) return { status: "error", message: "Sesi berakhir. Silakan masuk lagi." };
+
   try {
     await auth.api.changePassword({
       body: { currentPassword: parsed.data.currentPassword, newPassword: parsed.data.password, revokeOtherSessions: true },
@@ -164,6 +174,10 @@ export async function changePasswordAction(_prev: AuthFormState, formData: FormD
   } catch (error) {
     return { status: "error", message: translateAuthError(error) };
   }
+
+  const wasForced = (before.user as { mustChangePassword?: boolean }).mustChangePassword === true;
+  await db.update(users).set({ mustChangePassword: false }).where(eq(users.id, before.user.id));
+  if (wasForced) redirect("/dashboard");
   return { status: "success", message: "Password berhasil diganti. Perangkat lain otomatis keluar." };
 }
 

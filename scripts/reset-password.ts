@@ -32,11 +32,12 @@ async function main() {
     [hash, u.rows[0].id],
   );
   // Keluarkan sesi lama agar login ulang dengan password baru.
+  await client.query("update users set must_change_password = true where id = $1", [u.rows[0].id]);
   await client.query("delete from sessions where user_id = $1", [u.rows[0].id]);
   await client.end();
   if (res.rowCount === 0) throw new Error(`Akun ${email} tidak punya login email+password.`);
   console.log(`✔ Password ${email} direset. Password sementara: ${password}`);
-  console.log("Segera ganti setelah login.");
+  console.log("Pengguna diminta membuat password baru saat masuk.");
 }
 
 main().catch((e) => {
