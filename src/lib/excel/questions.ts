@@ -1,7 +1,7 @@
 import "server-only";
 
 import ExcelJS from "exceljs";
-import { LABELS, questionSchema, type QuestionInput } from "@/lib/validation/question";
+import { LABELS, questionSchema, usesReasons, type QuestionInput } from "@/lib/validation/question";
 
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024; // 2 MB
 export const MAX_IMPORT_ROWS = 500;
@@ -30,6 +30,9 @@ export const HEADERS = [
   "Pembahasan",
   "Tips",
   "Aktif",
+  "Contoh Penerapan",
+  "Referensi",
+  "Jenjang",
 ] as const;
 
 const FIELD_LABEL: Record<string, string> = {
@@ -38,6 +41,9 @@ const FIELD_LABEL: Record<string, string> = {
   body: "Pertanyaan",
   explanation: "Pembahasan",
   tips: "Tips",
+  applicationExample: "Contoh Penerapan",
+  reference: "Referensi",
+  level: "Jenjang",
 };
 
 function cellText(v: ExcelJS.CellValue): string {
@@ -104,6 +110,9 @@ export async function parseQuestionWorkbook(buffer: Buffer): Promise<{ rows: Par
       body: get(r, "Pertanyaan"),
       explanation: get(r, "Pembahasan"),
       tips: get(r, "Tips"),
+      applicationExample: get(r, "Contoh Penerapan"),
+      reference: get(r, "Referensi"),
+      level: get(r, "Jenjang").toLowerCase().replace(/\s+/g, "_"),
       isActive: !["tidak", "nonaktif", "no", "false", "0"].includes(activeRaw),
       options: LABELS.map((l) => {
         const w = Number.parseInt(get(r, `Bobot ${l}`), 10);
@@ -111,7 +120,7 @@ export async function parseQuestionWorkbook(buffer: Buffer): Promise<{ rows: Par
           body: get(r, `Opsi ${l}`),
           weight: subject === "TKP" ? (Number.isFinite(w) ? w : 0) : key === l ? 5 : 0,
           isCorrect: subject !== "TKP" && key === l,
-          reason: subject === "TKP" ? get(r, `Alasan ${l}`) : "",
+          reason: usesReasons(subject) ? get(r, `Alasan ${l}`) : "",
         };
       }),
     };
@@ -150,7 +159,7 @@ export async function buildTemplate(): Promise<Buffer> {
     width: h === "Pertanyaan" ? 60 : h.startsWith("Opsi") || h.startsWith("Alasan") || h === "Pembahasan" || h === "Tips" ? 32 : 12,
   }));
 
-  ws.addRow(["TWK", "Pilar negara", "mudah", "Sila ke-4 Pancasila berbunyi ....", "Ketuhanan Yang Maha Esa", "Kemanusiaan yang adil dan beradab", "Persatuan Indonesia", "Kerakyatan yang dipimpin oleh hikmat kebijaksanaan dalam permusyawaratan/perwakilan", "Keadilan sosial bagi seluruh rakyat Indonesia", "D", "", "", "", "", "", "", "", "", "", "", "Sila ke-4 berbunyi kerakyatan yang dipimpin oleh hikmat kebijaksanaan dalam permusyawaratan/perwakilan.", "Hafalkan kata kunci tiap sila.", "ya"]);
+  ws.addRow(["TWK", "Pilar negara", "mudah", "Sila ke-4 Pancasila berbunyi ....", "Ketuhanan Yang Maha Esa", "Kemanusiaan yang adil dan beradab", "Persatuan Indonesia", "Kerakyatan yang dipimpin oleh hikmat kebijaksanaan dalam permusyawaratan/perwakilan", "Keadilan sosial bagi seluruh rakyat Indonesia", "D", "", "", "", "", "", "", "", "", "", "", "Sila ke-4 berbunyi kerakyatan yang dipimpin oleh hikmat kebijaksanaan dalam permusyawaratan/perwakilan.", "Hafalkan kata kunci tiap sila.", "ya", "", "", ""]);
   ws.addRow(["TIU", "Deret angka", "sedang", "2, 4, 8, 16, ...", "18", "24", "32", "36", "64", "C", "", "", "", "", "", "", "", "", "", "", "Setiap suku dikalikan 2.", "Cek rasio antarsuku.", "ya"]);
   ws.addRow(["TKP", "Pelayanan publik", "sedang", "Seorang warga datang dengan berkas kurang lengkap. Sikap Anda ....", "Menolak melayani", "Menjelaskan kekurangan dan membantu melengkapi", "Meminta datang lagi tanpa penjelasan", "Menyuruh bertanya ke petugas lain", "Menerima dan memberi daftar syarat tertulis", "", 1, 5, 3, 2, 4, "Tidak melayani.", "Solutif dan ramah.", "Kurang informatif.", "Mengalihkan tanggung jawab.", "Jelas namun kurang membantu.", "Penilaian TKP berdasarkan sikap pelayanan.", "Utamakan solusi.", "ya"]);
 
@@ -159,9 +168,9 @@ export async function buildTemplate(): Promise<Buffer> {
   [
     "PETUNJUK PENGISIAN",
     "1. Isi lembar 'Soal'. Baris pertama (judul kolom) jangan diubah. Hapus baris contoh sebelum mengunggah.",
-    "2. Kategori: TWK, TIU, atau TKP. Tingkat: mudah, sedang, atau sulit.",
+    "2. Kategori SKD: TWK, TIU, TKP. Kategori SKB: PEM, DB, JAR, KEM, ANA, DAT. Tingkat: mudah, sedang, atau sulit. Jenjang (SKB, opsional): ahli_pertama, ahli_muda, ahli_madya, ahli_utama.",
     "3. Topik: isi nama topik sesuai materi (mis. 'Pilar negara'). Jika kosong atau tidak cocok, soal disimpan tanpa topik.",
-    "4. TWK dan TIU: isi kolom 'Kunci' (A-E). Kolom Bobot dan Alasan dikosongkan.",
+    "4. TWK, TIU, dan semua kategori SKB: isi kolom 'Kunci' (A-E); kolom Bobot dikosongkan, kolom Alasan opsional (SKB: jelaskan mengapa tiap pilihan benar/salah).",
     "5. TKP: kosongkan 'Kunci', isi Bobot A-E (angka 1-5) dan (opsional) Alasan A-E.",
     "6. Opsi A sampai E wajib diisi. Aktif: ya/tidak (kosong = ya).",
     `7. Maksimal ${MAX_IMPORT_ROWS} baris dan ${MAX_IMPORT_BYTES / 1024 / 1024} MB per berkas. Jika ada satu baris yang salah, tidak ada soal yang disimpan dan daftar kesalahan ditampilkan.`,

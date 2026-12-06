@@ -113,12 +113,34 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   },
 });
 
-export const subjectCode = pgEnum("subject_code", ["TWK", "TIU", "TKP"]);
+/** TWK/TIU/TKP untuk SKD; PEM..DAT adalah kelompok kompetensi SKB Pranata Komputer Ahli. */
+export const subjectCode = pgEnum("subject_code", ["TWK", "TIU", "TKP", "PEM", "DB", "JAR", "KEM", "ANA", "DAT"]);
 export const difficulty = pgEnum("difficulty", ["mudah", "sedang", "sulit"]);
-export const packageKind = pgEnum("package_kind", ["full", "twk", "tiu", "tkp", "tingkat_kesulitan", "lainnya"]);
+export const packageKind = pgEnum("package_kind", ["full", "twk", "tiu", "tkp", "tingkat_kesulitan", "lainnya", "skb_full", "skb_latihan"]);
+export const jobLevel = pgEnum("job_level", ["ahli_pertama", "ahli_muda", "ahli_madya", "ahli_utama"]);
+
+/** Id tetap kategori bawaan agar migrasi dapat mengisi data lama sebagai SKD tanpa langkah manual. */
+export const SKD_CATEGORY_ID = "00000000-0000-4000-8000-000000000001";
+export const SKB_CATEGORY_ID = "00000000-0000-4000-8000-000000000002";
+
+/**
+ * Kategori ujian: SKD dan SKB. Pengaturan (durasi, jumlah soal, bobot nilai) disimpan per kategori
+ * sehingga mengubah SKB tidak memengaruhi SKD.
+ */
+export const examCategories = pgTable("exam_categories", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description"),
+  defaultDurationMinutes: smallint("default_duration_minutes").notNull(),
+  defaultQuestionCount: smallint("default_question_count").notNull(),
+  /** Aturan nilai: { correctPoint, wrongPoint, blankPoint }. SKD memakai bobot per pilihan (TKP 1-5). */
+  scoring: jsonb("scoring").$type<{ correctPoint: number; wrongPoint: number; blankPoint: number }>().notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+});
 export const sessionStatus = pgEnum("session_status", ["berlangsung", "selesai", "waktu_habis"]);
 
-/** Subtes ujian: TWK, TIU, TKP. */
+/** Subtes SKD (TWK, TIU, TKP) dan kelompok kompetensi SKB; dibedakan oleh category_id. */
 export const subjects = pgTable("subjects", {
   id: uuid("id").primaryKey().defaultRandom(),
   code: subjectCode("code").notNull().unique(),
@@ -126,6 +148,10 @@ export const subjects = pgTable("subjects", {
   description: text("description"),
   sortOrder: smallint("sort_order").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
+  categoryId: uuid("category_id")
+    .notNull()
+    .default(SKD_CATEGORY_ID)
+    .references(() => examCategories.id, { onDelete: "restrict" }),
 });
 
 /** Topik materi di dalam subtes (mis. Nasionalisme, Deret angka). */
@@ -169,6 +195,10 @@ export const questions = pgTable(
     difficulty: difficulty("difficulty").notNull().default("sedang"),
     explanation: text("explanation"),
     tips: text("tips"),
+    /** Khusus SKB: contoh penerapan di pekerjaan Pranata Komputer dan referensi materi. */
+    applicationExample: text("application_example"),
+    reference: text("reference"),
+    level: jobLevel("level"),
     isActive: boolean("is_active").notNull().default(true),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -211,6 +241,12 @@ export const examPackages = pgTable("exam_packages", {
   name: text("name").notNull(),
   description: text("description"),
   kind: packageKind("kind").notNull().default("lainnya"),
+  categoryId: uuid("category_id")
+    .notNull()
+    .default(SKD_CATEGORY_ID)
+    .references(() => examCategories.id, { onDelete: "restrict" }),
+  /** Jenjang jabatan (SKB); kosong = semua jenjang. */
+  level: jobLevel("level"),
   difficulty: difficulty("difficulty"),
   durationMinutes: smallint("duration_minutes").notNull().default(100),
   shuffleQuestions: boolean("shuffle_questions").notNull().default(false),
@@ -298,6 +334,8 @@ export const examResults = pgTable(
     blankCount: smallint("blank_count").notNull().default(0),
     durationSeconds: integer("duration_seconds").notNull().default(0),
     isPassed: boolean("is_passed"),
+    /** Nilai maksimum saat ujian selesai (tersimpan agar tidak berubah bila bobot diubah admin). */
+    maxScore: integer("max_score"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("exam_results_user_idx").on(t.userId, t.createdAt)],

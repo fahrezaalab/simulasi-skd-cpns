@@ -5,13 +5,14 @@ import Link from "next/link";
 import { ImageIcon, Loader2 } from "lucide-react";
 import { saveQuestionAction, type QuestionFormState } from "@/app/(admin)/admin/soal/actions";
 import { FormAlert } from "@/components/auth/FormFields";
-import { LABELS, type QuestionFormValues } from "@/lib/validation/question";
+import { JOB_LEVELS, SKB_GROUPS, isSkbCode, type AnySubjectCode } from "@/config/categories";
+import { LABELS, usesReasons, type QuestionFormValues } from "@/lib/validation/question";
 import { cn } from "@/lib/utils";
 
 interface TopicOpt {
   id: string;
   name: string;
-  subject: "TWK" | "TIU" | "TKP";
+  subject: AnySubjectCode;
 }
 
 interface Props {
@@ -36,6 +37,8 @@ export function QuestionForm({ topics, initial, questionId, imageId }: Props) {
   const [subject, setSubject] = useState(v.subject || "TWK");
   const [preview, setPreview] = useState<string | null>(null);
   const isTkp = subject === "TKP";
+  const isSkb = isSkbCode(subject);
+  const reasons = usesReasons(subject);
   const subjectTopics = topics.filter((t) => t.subject === subject);
 
   return (
@@ -48,9 +51,16 @@ export function QuestionForm({ topics, initial, questionId, imageId }: Props) {
         <div>
           <label htmlFor="subject" className="mb-1.5 block text-sm font-medium text-navy-900">Kategori</label>
           <select id="subject" name="subject" value={subject} onChange={(ev) => setSubject(ev.target.value)} className={cn(field, e.subject ? bad : ok)}>
-            <option value="TWK">TWK</option>
-            <option value="TIU">TIU</option>
-            <option value="TKP">TKP</option>
+            <optgroup label="SKD">
+              <option value="TWK">TWK</option>
+              <option value="TIU">TIU</option>
+              <option value="TKP">TKP</option>
+            </optgroup>
+            <optgroup label="SKB Pranata Komputer">
+              {SKB_GROUPS.map((g) => (
+                <option key={g.code} value={g.code}>{g.code} · {g.name}</option>
+              ))}
+            </optgroup>
           </select>
           <Err msg={e.subject} />
         </div>
@@ -68,7 +78,7 @@ export function QuestionForm({ topics, initial, questionId, imageId }: Props) {
           <label htmlFor="difficulty" className="mb-1.5 block text-sm font-medium text-navy-900">Tingkat kesulitan</label>
           <select id="difficulty" name="difficulty" defaultValue={v.difficulty || "sedang"} className={cn(field, e.difficulty ? bad : ok)}>
             <option value="mudah">Mudah</option>
-            <option value="sedang">Sedang</option>
+            <option value="sedang">Sedang / Menengah</option>
             <option value="sulit">Sulit</option>
           </select>
           <Err msg={e.difficulty} />
@@ -118,7 +128,7 @@ export function QuestionForm({ topics, initial, questionId, imageId }: Props) {
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <h2 className="font-semibold text-navy-900">Pilihan jawaban</h2>
         <p className="mt-1 text-xs text-slate-500">
-          {isTkp ? "TKP: beri bobot 1 sampai 5 pada setiap pilihan dan tulis alasan penilaiannya." : "TWK/TIU: pilih satu kunci jawaban (bernilai 5, lainnya 0)."}
+          {isTkp ? "TKP: beri bobot 1 sampai 5 pada setiap pilihan dan tulis alasan penilaiannya." : isSkb ? "SKB: pilih satu kunci jawaban dan jelaskan mengapa setiap pilihan benar atau salah (ditampilkan di pembahasan)." : "TWK/TIU: pilih satu kunci jawaban (bernilai 5, lainnya 0)."}
         </p>
         {e.correct && <p className="mt-2 text-xs font-medium text-red-600">{e.correct}</p>}
         <div className="mt-4 space-y-4">
@@ -150,9 +160,12 @@ export function QuestionForm({ topics, initial, questionId, imageId }: Props) {
                       <input name={`reason_${l}`} defaultValue={v[`reason_${l}`]} aria-label={`Alasan pilihan ${l}`} className={cn(field, ok)} placeholder="Alasan penilaian (opsional)" />
                     </div>
                   ) : (
-                    <label className="inline-flex items-center gap-2 text-sm text-slate-700">
-                      <input type="radio" name="correct" value={l} defaultChecked={v.correct === l} className="h-4 w-4 accent-navy-700" /> Kunci jawaban
-                    </label>
+                    <div className="space-y-2">
+                      <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+                        <input type="radio" name="correct" value={l} defaultChecked={v.correct === l} className="h-4 w-4 accent-navy-700" /> Kunci jawaban
+                      </label>
+                      {reasons && <input name={`reason_${l}`} defaultValue={v[`reason_${l}`]} aria-label={`Alasan pilihan ${l}`} className={cn(field, ok)} placeholder="Mengapa pilihan ini benar/salah (opsional)" />}
+                    </div>
                   )}
                 </div>
               </div>
@@ -172,6 +185,31 @@ export function QuestionForm({ topics, initial, questionId, imageId }: Props) {
           <textarea id="tips" name="tips" rows={2} defaultValue={v.tips} className={cn(field, e.tips ? bad : ok)} />
           <Err msg={e.tips} />
         </div>
+        {isSkb && (
+          <>
+            <div>
+              <label htmlFor="applicationExample" className="mb-1.5 block text-sm font-medium text-navy-900">Contoh penerapan dalam pekerjaan Pranata Komputer</label>
+              <textarea id="applicationExample" name="applicationExample" rows={3} defaultValue={v.applicationExample} className={cn(field, e.applicationExample ? bad : ok)} />
+              <Err msg={e.applicationExample} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="reference" className="mb-1.5 block text-sm font-medium text-navy-900">Referensi materi (opsional)</label>
+                <input id="reference" name="reference" defaultValue={v.reference} className={cn(field, e.reference ? bad : ok)} />
+                <Err msg={e.reference} />
+              </div>
+              <div>
+                <label htmlFor="level" className="mb-1.5 block text-sm font-medium text-navy-900">Jenjang jabatan</label>
+                <select id="level" name="level" defaultValue={v.level ?? ""} className={cn(field, ok)}>
+                  <option value="">Semua jenjang</option>
+                  {JOB_LEVELS.map((j) => (
+                    <option key={j.value} value={j.value}>{j.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </>
+        )}
         <label className="flex items-center gap-2 text-sm text-slate-700">
           <input type="checkbox" name="isActive" defaultChecked={v.isActive !== "" ? v.isActive === "on" : true} className="h-4 w-4 rounded border-slate-300 accent-navy-700" />
           Soal aktif (dapat dipakai pada ujian)

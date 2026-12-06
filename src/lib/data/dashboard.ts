@@ -72,7 +72,8 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
              join questions q on q.id = qid::uuid
              join subjects sj on sj.id = q.subject_id
          ) c
-        where r.user_id = $1
+         join exam_packages pk on pk.id = r.package_id
+        where r.user_id = $1 and pk.category_id = '00000000-0000-4000-8000-000000000001'
         order by r.created_at desc
         limit 50`,
       [userId],
@@ -159,4 +160,88 @@ export function getRecommendations(data: DashboardData): Recommendation[] {
         : `Capaian rata-rata ${pct}%. Kerjakan latihan berkala agar tetap stabil.`,
     href: `/materi#${code.toLowerCase()}`,
   }));
+}
+
+
+// ===== SKB (kategori terpisah dari SKD) =====
+export interface SkbHistoryItem {
+  id: string;
+  packageName: string;
+  date: string;
+  correct: number;
+  wrong: number;
+  blank: number;
+  total: number;
+  max: number;
+  percent: number;
+}
+
+export interface SkbDashboardData {
+  history: SkbHistoryItem[];
+  totalExams: number;
+  averagePercent: number | null;
+  bestScore: number | null;
+  bestMax: number | null;
+  /** Capaian rata-rata per kelompok kompetensi (persen). */
+  groupAverages: { code: string; name: string; percent: number }[];
+}
+
+export async function getSkbDashboardData(userId: string): Promise<SkbDashboardData> {
+  const empty: SkbDashboardData = { history: [], totalExams: 0, averagePercent: null, bestScore: null, bestMax: null, groupAverages: [] };
+  try {
+    const res = await pool.query<{
+      session_id: string; package_name: string | null; created_at: Date | string;
+      correct_count: number; wrong_count: number; blank_count: number; total_score: number; max_score: number | null;
+    }>(
+      `select r.session_id, p.name as package_name, r.created_at, r.correct_count, r.wrong_count, r.blank_count, r.total_score, r.max_score
+         from exam_results r
+         join exam_packages p on p.id = r.package_id
+        where r.user_id = $1 and p.category_id = '00000000-0000-4000-8000-000000000002'
+        order by r.created_at desc limit 50`,
+      [userId],
+    );
+    if (res.rows.length === 0) return empty;
+    const history: SkbHistoryItem[] = res.rows.map((r) => {
+      const n = r.correct_count + r.wrong_count + r.blank_count;
+      const max = r.max_score ?? n * 5;
+      return {
+        id: r.session_id,
+        packageName: r.package_name ?? "SKB",
+        date: new Date(r.created_at).toISOString(),
+        correct: r.correct_count,
+        wrong: r.wrong_count,
+        blank: r.blank_count,
+        total: r.total_score,
+        max,
+        percent: max > 0 ? Math.round((r.total_score / max) * 100) : 0,
+      };
+    });
+    const groups = await pool.query<{ code: string; name: string; total: number; correct: number }>(
+      `select sj.code, sj.name, count(*)::int as total,
+              count(*) filter (where qo.is_correct)::int as correct
+         from exam_results r
+         join exam_packages p on p.id = r.package_id and p.category_id = '00000000-0000-4000-8000-000000000002'
+         join exam_sessions es on es.id = r.session_id
+         cross join lateral jsonb_array_elements_text(es.question_order) qid
+         join questions q on q.id = qid::uuid
+         join subjects sj on sj.id = q.subject_id
+         left join exam_answers ea on ea.session_id = es.id and ea.question_id = q.id
+         left join question_options qo on qo.id = ea.option_id
+        where r.user_id = $1
+        group by sj.code, sj.name, sj.sort_order
+        order by sj.sort_order`,
+      [userId],
+    );
+    const best = history.reduce((a, b) => (b.percent > a.percent ? b : a));
+    return {
+      history,
+      totalExams: history.length,
+      averagePercent: Math.round(history.reduce((a, h) => a + h.percent, 0) / history.length),
+      bestScore: best.total,
+      bestMax: best.max,
+      groupAverages: groups.rows.map((g) => ({ code: g.code, name: g.name, percent: g.total > 0 ? Math.round((g.correct / g.total) * 100) : 0 })),
+    };
+  } catch {
+    return empty;
+  }
 }

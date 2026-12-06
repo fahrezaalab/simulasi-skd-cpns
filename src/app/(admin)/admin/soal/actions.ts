@@ -16,6 +16,7 @@ import {
   sniffImage,
   valuesToInput,
   type QuestionFormValues,
+  type SubjectCodeT,
 } from "@/lib/validation/question";
 
 export interface QuestionFormState {
@@ -25,7 +26,7 @@ export interface QuestionFormState {
   values?: QuestionFormValues;
 }
 
-async function subjectIdOf(code: "TWK" | "TIU" | "TKP") {
+async function subjectIdOf(code: SubjectCodeT) {
   const [s] = await db.select({ id: subjects.id }).from(subjects).where(eq(subjects.code, code)).limit(1);
   return s?.id ?? null;
 }
@@ -88,6 +89,9 @@ export async function saveQuestionAction(_prev: QuestionFormState, formData: For
         difficulty: d.difficulty,
         explanation: d.explanation || null,
         tips: d.tips || null,
+        applicationExample: d.applicationExample || null,
+        reference: d.reference || null,
+        level: d.level || null,
         isActive: d.isActive,
         ...(imageId !== undefined ? { imageId } : {}),
       };

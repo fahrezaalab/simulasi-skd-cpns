@@ -183,3 +183,11 @@ src/proxy.ts              # Proteksi rute lapis pertama
 
 Push ke GitHub → Import di Vercel → isi Environment Variables sesuai `.env.example` (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` = domain Vercel, `SMTP_*`) → Deploy. Jalankan `npm run db:migrate` sekali dari komputermu dengan `DATABASE_URL` produksi.
 Panduan lengkap menyusul di Tahap 9.
+
+## Modul SKB Pranata Komputer Ahli
+
+- Kategori ujian terpisah (`exam_categories`): SKD (110 soal, 100 menit) dan SKB (80 soal, 90 menit). Riwayat, statistik, dan leaderboard tidak bercampur.
+- Enam kelompok kompetensi: Pemrograman, Database, Jaringan, Keamanan Informasi, Analisis Sistem dan Tata Kelola TI, serta Data dan Teknologi Digital. Seed berisi 96 soal original bergaya studi kasus/HOTS, dengan pembahasan, alasan tiap pengecoh, contoh penerapan, dan referensi.
+- 8 paket: Full Test (80 soal) dan 7 latihan. Skor bawaan benar 5, salah 0, kosong 0 (maksimum 400); admin mengubahnya di `/admin/skb` tanpa memengaruhi SKD.
+- Soal bukan soal ujian asli dan tidak disalin dari bank soal mana pun. Sumber acuan hanya topik dan gaya umum.
+- Setelah menarik cabang ini jalankan `npm run db:setup` (migrasi 0003 + seed).

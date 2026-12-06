@@ -7,7 +7,8 @@ import { PrintButton } from "@/components/ujian/PrintButton";
 import { ResultChart, type ChartRow } from "@/components/ujian/ResultChart";
 import { buttonClasses } from "@/components/ui/Button";
 import { requireUser } from "@/lib/auth/session";
-import { getResultDetail, isOwnRunningSession } from "@/lib/data/results";
+import { SkbResultView } from "@/components/ujian/SkbResultView";
+import { getResultDetail, getSessionCategory, getSkbResult, isOwnRunningSession } from "@/lib/data/results";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Hasil Ujian" };
@@ -27,6 +28,10 @@ export default async function ResultPage({ params }: PageProps<"/hasil/[sessionI
   const { sessionId } = await params;
   if (!UUID.test(sessionId)) notFound();
   const user = await requireUser(`/hasil/${sessionId}`);
+  if ((await getSessionCategory(sessionId, user.id)) === "SKB") {
+    const skb = await getSkbResult(sessionId, user.id);
+    if (skb) return <SkbResultView r={skb} participantName={user.fullName} />;
+  }
   const r = await getResultDetail(sessionId, user.id);
 
   if (!r) {

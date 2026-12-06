@@ -7,6 +7,7 @@ export const LB_KINDS = [
   { key: "twk", label: "Latihan TWK" },
   { key: "tiu", label: "Latihan TIU" },
   { key: "tkp", label: "Latihan TKP" },
+  { key: "skb_full", label: "SKB Pranata Komputer (Full)" },
 ] as const;
 export const LB_PERIODS = [
   { key: "semua", label: "Semua waktu" },

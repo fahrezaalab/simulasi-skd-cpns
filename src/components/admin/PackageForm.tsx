@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Loader2, Search } from "lucide-react";
 import { savePackageAction, type PackageFormState } from "@/app/(admin)/admin/paket/actions";
 import { FormAlert } from "@/components/auth/FormFields";
-import { PACKAGE_KINDS, slugify, type PackageFormValues } from "@/lib/validation/package";
+import { JOB_LEVELS, SKB_CODES, SKD_CODES, SUBJECT_NAMES, SUBJECT_SHORT, type AnySubjectCode } from "@/config/categories";
+import { KINDS_BY_CATEGORY, PACKAGE_KINDS, slugify, type PackageFormValues } from "@/lib/validation/package";
 import type { SelectableQuestion } from "@/lib/data/packages";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +19,6 @@ interface Props {
 const field = "block w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-4";
 const ok = "border-slate-300 focus:border-navy-500 focus:ring-navy-100";
 const bad = "border-red-400 focus:border-red-500 focus:ring-red-100";
-const SUBJECTS = ["TWK", "TIU", "TKP"] as const;
 
 function Err({ msg }: { msg?: string }) {
   return msg ? <p className="mt-1 text-xs font-medium text-red-600">{msg}</p> : null;
@@ -35,11 +35,18 @@ export function PackageForm({ initial, questions, packageId }: Props) {
   const [search, setSearch] = useState("");
   const set = <K extends keyof PackageFormValues>(k: K, val: PackageFormValues[K]) => setV((p) => ({ ...p, [k]: val }));
 
+  const category = v.category === "SKB" ? "SKB" : "SKD";
+  const SUBJECTS: AnySubjectCode[] = category === "SKB" ? SKB_CODES : SKD_CODES;
+  const kinds = PACKAGE_KINDS.filter((k) => KINDS_BY_CATEGORY[category].includes(k.value));
   const counts = useMemo(() => {
-    const c = { TWK: 0, TIU: 0, TKP: 0 };
-    for (const q of questions) if (selected.has(q.id)) c[q.subject]++;
+    const c: Partial<Record<AnySubjectCode, number>> = {};
+    for (const q of questions) if (selected.has(q.id)) c[q.subject] = (c[q.subject] ?? 0) + 1;
     return c;
   }, [questions, selected]);
+  const changeCategory = (next: string) => {
+    setV((p) => ({ ...p, category: next, kind: KINDS_BY_CATEGORY[next as "SKD" | "SKB"][0], level: "" }));
+    setSelected(new Set()); // soal SKD dan SKB tidak boleh bercampur dalam satu paket
+  };
   const inactiveSelected = questions.filter((q) => selected.has(q.id) && !q.isActive).length;
   const term = search.trim().toLowerCase();
 
@@ -104,9 +111,18 @@ export function PackageForm({ initial, questions, packageId }: Props) {
           <Err msg={e.durationMinutes} />
         </div>
         <div>
+          <label htmlFor="category" className="mb-1.5 block text-sm font-medium text-navy-900">Kategori ujian</label>
+          <select id="category" name="category" value={category} onChange={(ev) => changeCategory(ev.target.value)} disabled={Boolean(packageId)} className={cn(field, ok)}>
+            <option value="SKD">SKD CPNS (TWK, TIU, TKP)</option>
+            <option value="SKB">SKB Pranata Komputer Ahli</option>
+          </select>
+          {packageId && <input type="hidden" name="category" value={category} />}
+          <Err msg={e.category} />
+        </div>
+        <div>
           <label htmlFor="kind" className="mb-1.5 block text-sm font-medium text-navy-900">Jenis paket</label>
           <select id="kind" name="kind" value={v.kind} onChange={(ev) => set("kind", ev.target.value)} className={cn(field, e.kind ? bad : ok)}>
-            {PACKAGE_KINDS.map((k) => (
+            {kinds.map((k) => (
               <option key={k.value} value={k.value}>{k.label}</option>
             ))}
           </select>
@@ -115,12 +131,23 @@ export function PackageForm({ initial, questions, packageId }: Props) {
         <div>
           <label htmlFor="difficulty" className="mb-1.5 block text-sm font-medium text-navy-900">Tingkat kesulitan</label>
           <select id="difficulty" name="difficulty" value={v.difficulty} onChange={(ev) => set("difficulty", ev.target.value)} className={cn(field, ok)}>
-            <option value="">(campuran / tidak ditentukan)</option>
+            <option value="">Campuran / tidak ditentukan</option>
             <option value="mudah">Mudah</option>
-            <option value="sedang">Sedang</option>
+            <option value="sedang">{category === "SKB" ? "Menengah" : "Sedang"}</option>
             <option value="sulit">Sulit</option>
           </select>
         </div>
+        {category === "SKB" && (
+          <div>
+            <label htmlFor="level" className="mb-1.5 block text-sm font-medium text-navy-900">Jenjang jabatan</label>
+            <select id="level" name="level" value={v.level} onChange={(ev) => set("level", ev.target.value)} className={cn(field, ok)}>
+              <option value="">Semua jenjang</option>
+              {JOB_LEVELS.map((j) => (
+                <option key={j.value} value={j.value}>{j.label}</option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="sm:col-span-2">
           <label htmlFor="description" className="mb-1.5 block text-sm font-medium text-navy-900">Deskripsi (opsional)</label>
           <textarea id="description" name="description" rows={3} value={v.description} onChange={(ev) => set("description", ev.target.value)} className={cn(field, e.description ? bad : ok)} />
@@ -147,7 +174,7 @@ export function PackageForm({ initial, questions, packageId }: Props) {
           <div>
             <h2 className="font-bold text-navy-950">Pilih soal</h2>
             <p className="text-sm text-slate-500">
-              Terpilih: <strong>{selected.size}</strong> soal (TWK {counts.TWK} · TIU {counts.TIU} · TKP {counts.TKP})
+              Terpilih: <strong>{selected.size}</strong> soal ({SUBJECTS.map((c) => `${SUBJECT_SHORT[c]} ${counts[c] ?? 0}`).join(" · ")})
             </p>
           </div>
           <div className="relative">
@@ -165,7 +192,7 @@ export function PackageForm({ initial, questions, packageId }: Props) {
             return (
               <div key={s}>
                 <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-navy-900">{s} <span className="font-normal text-slate-500">({list.length} soal di bank)</span></h3>
+                  <h3 className="text-sm font-semibold text-navy-900">{SUBJECT_NAMES[s]} <span className="font-normal text-slate-500">({list.length} soal di bank)</span></h3>
                   <span className="flex gap-1 text-xs">
                     <button type="button" onClick={() => setSubject(s, true)} className="rounded-lg px-2 py-1 font-medium text-navy-700 hover:bg-navy-50">Pilih semua aktif</button>
                     <button type="button" onClick={() => setSubject(s, false)} className="rounded-lg px-2 py-1 font-medium text-slate-600 hover:bg-slate-100">Kosongkan</button>

@@ -1,7 +1,8 @@
 import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { examAnswers, examPackages, examSessions, questionOptions, questions, subjects, topics } from "@/db/schema";
+import { examAnswers, examCategories, examPackages, examSessions, questionOptions, questions, subjects, topics } from "@/db/schema";
+import { SUBJECT_SHORT } from "@/config/categories";
 import { stableOrder } from "@/lib/exam/order";
 import type { ReviewItem, ReviewStatus } from "@/lib/review/types";
 
@@ -17,9 +18,10 @@ export interface ReviewData {
  */
 export async function getReview(sessionId: string, userId: string): Promise<ReviewData | null> {
   const [s] = await db
-    .select({ session: examSessions, packageName: examPackages.name, shuffleOptions: examPackages.shuffleOptions })
+    .select({ session: examSessions, packageName: examPackages.name, shuffleOptions: examPackages.shuffleOptions, categoryCode: examCategories.code, scoring: examCategories.scoring })
     .from(examSessions)
     .innerJoin(examPackages, eq(examPackages.id, examSessions.packageId))
+    .innerJoin(examCategories, eq(examCategories.id, examPackages.categoryId))
     .where(and(eq(examSessions.id, sessionId), eq(examSessions.userId, userId)))
     .limit(1);
   if (!s || s.session.status === "berlangsung") return null;
@@ -32,6 +34,8 @@ export async function getReview(sessionId: string, userId: string): Promise<Revi
       imageId: questions.imageId,
       explanation: questions.explanation,
       tips: questions.tips,
+      applicationExample: questions.applicationExample,
+      reference: questions.reference,
       subject: subjects.code,
       topic: topics.name,
     })
@@ -54,8 +58,10 @@ export async function getReview(sessionId: string, userId: string): Promise<Revi
     const ans = answers.get(qid);
     const chosen = opts.find((o) => o.id === ans?.optionId);
     const weighted = q.subject === "TKP";
-    const maxPoints = Math.max(0, ...opts.map((o) => o.weight));
-    const earned = chosen?.weight ?? 0;
+    const isSkb = s.categoryCode === "SKB";
+    // SKB: poin mengikuti aturan nilai kategori (benar/salah/kosong); SKD: bobot pilihan.
+    const maxPoints = isSkb ? s.scoring.correctPoint : Math.max(0, ...opts.map((o) => o.weight));
+    const earned = isSkb ? (!chosen ? s.scoring.blankPoint : chosen.isCorrect ? s.scoring.correctPoint : s.scoring.wrongPoint) : (chosen?.weight ?? 0);
     let status: ReviewStatus;
     if (!chosen) status = "kosong";
     else if (weighted) status = earned === maxPoints ? "benar" : "sebagian";
@@ -64,7 +70,7 @@ export async function getReview(sessionId: string, userId: string): Promise<Revi
     items.push({
       number: i + 1,
       questionId: qid,
-      subject: q.subject,
+      subject: SUBJECT_SHORT[q.subject],
       topic: q.topic,
       body: q.body,
       imageId: q.imageId,
@@ -75,7 +81,10 @@ export async function getReview(sessionId: string, userId: string): Promise<Revi
       doubtful: ans?.isDoubtful ?? false,
       explanation: q.explanation,
       tips: q.tips,
-      extras: [],
+      extras: [
+        ...(q.applicationExample ? [{ label: "Contoh penerapan dalam pekerjaan Pranata Komputer", text: q.applicationExample }] : []),
+        ...(q.reference ? [{ label: "Referensi materi", text: q.reference }] : []),
+      ],
       weighted,
     });
   });

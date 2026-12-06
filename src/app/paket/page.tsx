@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 export const instant = false;
 
-const FILTERS = [
+const SKD_FILTERS = [
   { key: "semua", label: "Semua" },
   { key: "full", label: "Simulasi Lengkap" },
   { key: "twk", label: "TWK" },
@@ -22,19 +22,44 @@ const FILTERS = [
   { key: "tkp", label: "TKP" },
   { key: "lainnya", label: "Lainnya" },
 ] as const;
+const SKB_FILTERS = [
+  { key: "semua", label: "Semua" },
+  { key: "skb_full", label: "Full Test" },
+  { key: "skb_latihan", label: "Latihan per kelompok" },
+] as const;
+const DIFFS = [
+  { key: "semua", label: "Semua tingkat" },
+  { key: "mudah", label: "Mudah" },
+  { key: "sedang", label: "Menengah" },
+  { key: "sulit", label: "Sulit" },
+  { key: "campuran", label: "Campuran" },
+] as const;
 
 export default async function PackagesPage({ searchParams }: PageProps<"/paket">) {
   await connection();
   const sp = await searchParams;
+  const ujian = sp.ujian === "skb" ? "skb" : "skd";
+  const FILTERS = ujian === "skb" ? SKB_FILTERS : SKD_FILTERS;
   const raw = typeof sp.kategori === "string" ? sp.kategori : "semua";
   const active = FILTERS.some((f) => f.key === raw) ? raw : "semua";
+  const rawDiff = typeof sp.kesulitan === "string" ? sp.kesulitan : "semua";
+  const diff = ujian === "skb" && DIFFS.some((d) => d.key === rawDiff) ? rawDiff : "semua";
 
-  const all = (await listPackages({ onlyActive: true })).filter((p) => totalQuestions(p) > 0);
+  const all = (await listPackages({ onlyActive: true, category: ujian === "skb" ? "SKB" : "SKD" })).filter((p) => totalQuestions(p) > 0);
   const shown = all.filter((p) => {
+    if (diff !== "semua" && (diff === "campuran" ? p.difficulty !== null : p.difficulty !== diff)) return false;
     if (active === "semua") return true;
     if (active === "lainnya") return p.kind === "tingkat_kesulitan" || p.kind === "lainnya";
     return p.kind === active;
   });
+  const href = (k: string, d = diff) => {
+    const u = new URLSearchParams();
+    if (ujian === "skb") u.set("ujian", "skb");
+    if (k !== "semua") u.set("kategori", k);
+    if (d !== "semua") u.set("kesulitan", d);
+    const q = u.toString();
+    return `/paket${q ? `?${q}` : ""}`;
+  };
 
   return (
     <>
@@ -44,14 +69,21 @@ export default async function PackagesPage({ searchParams }: PageProps<"/paket">
           <p className="text-sm font-semibold uppercase tracking-wider text-gold-600">Paket Simulasi</p>
           <h1 className="mt-2 text-3xl font-bold text-navy-950 sm:text-4xl">Pilih paket latihanmu</h1>
           <p className="mt-3 max-w-2xl text-slate-600">
-            Kerjakan simulasi SKD lengkap seperti di ruang CAT, atau fokus berlatih per kategori. Setiap paket menampilkan jumlah soal dan durasi pengerjaannya.
+            {ujian === "skb" ? "Simulasi SKB jabatan Pranata Komputer Ahli: Full Test 80 soal 90 menit atau latihan per kelompok kompetensi." : "Kerjakan simulasi SKD lengkap seperti di ruang CAT, atau fokus berlatih per kategori. Setiap paket menampilkan jumlah soal dan durasi pengerjaannya."}
           </p>
 
-          <nav aria-label="Filter paket" className="mt-8 flex flex-wrap gap-2">
+          <nav aria-label="Jenis ujian" className="mt-8 flex gap-2">
+            {[["skd", "SKD CPNS"], ["skb", "SKB Pranata Komputer Ahli"]].map(([k, label]) => (
+              <Link key={k} href={k === "skb" ? "/paket?ujian=skb" : "/paket"} aria-current={ujian === k ? "page" : undefined} className={cn("rounded-xl border px-5 py-2.5 text-sm font-bold transition-colors", ujian === k ? "border-gold-400 bg-gold-400 text-navy-950" : "border-slate-200 bg-white text-navy-800 hover:bg-navy-50")}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <nav aria-label="Filter paket" className="mt-4 flex flex-wrap gap-2">
             {FILTERS.map((f) => (
               <Link
                 key={f.key}
-                href={f.key === "semua" ? "/paket" : `/paket?kategori=${f.key}`}
+                href={href(f.key)}
                 aria-current={active === f.key ? "page" : undefined}
                 className={cn(
                   "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
@@ -62,6 +94,16 @@ export default async function PackagesPage({ searchParams }: PageProps<"/paket">
               </Link>
             ))}
           </nav>
+
+          {ujian === "skb" && (
+            <nav aria-label="Tingkat kesulitan" className="mt-3 flex flex-wrap gap-2">
+              {DIFFS.map((d) => (
+                <Link key={d.key} href={href(active, d.key)} aria-current={diff === d.key ? "page" : undefined} className={cn("rounded-full border px-3.5 py-1 text-xs font-medium", diff === d.key ? "border-navy-700 bg-navy-100 text-navy-900" : "border-slate-200 bg-white text-slate-600 hover:bg-navy-50")}>
+                  {d.label}
+                </Link>
+              ))}
+            </nav>
+          )}
 
           {shown.length === 0 ? (
             <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-600">

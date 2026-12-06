@@ -32,6 +32,8 @@ export default async function EditPackagePage({ params }: PageProps<"/admin/pake
           name: pkg.name,
           slug: pkg.slug,
           description: pkg.description ?? "",
+          category: pkg.categoryCode,
+          level: pkg.level ?? "",
           kind: pkg.kind,
           difficulty: pkg.difficulty ?? "",
           durationMinutes: String(pkg.durationMinutes),

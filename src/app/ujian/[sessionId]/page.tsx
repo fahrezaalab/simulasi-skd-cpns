@@ -14,7 +14,7 @@ export default async function ExamPage({ params }: PageProps<"/ujian/[sessionId]
   if (!UUID.test(sessionId)) notFound();
   const user = await requireUser(`/ujian/${sessionId}`);
 
-  const res = await loadExam(sessionId, user.id);
+  const res = await loadExam(sessionId, user.id, user.fullName);
   if (res.state === "missing") notFound();
   if (res.state === "finished") redirect(`/hasil/${sessionId}`);
   return <ExamRoom payload={res.payload} />;

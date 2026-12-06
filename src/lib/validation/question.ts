@@ -1,9 +1,14 @@
 import { z } from "zod";
+import { ALL_SUBJECT_CODES, isSkbCode } from "@/config/categories";
 
-export const SUBJECTS = ["TWK", "TIU", "TKP"] as const;
+export const SUBJECTS = ALL_SUBJECT_CODES as [(typeof ALL_SUBJECT_CODES)[number], ...(typeof ALL_SUBJECT_CODES)[number][]];
+export const LEVELS = ["", "ahli_pertama", "ahli_muda", "ahli_madya", "ahli_utama"] as const;
 export const DIFFICULTIES = ["mudah", "sedang", "sulit"] as const;
 export const LABELS = ["A", "B", "C", "D", "E"] as const;
 export type SubjectCodeT = (typeof SUBJECTS)[number];
+
+/** Soal TKP memakai bobot 1-5; soal lain berkunci tunggal. SKB dan TKP memiliki alasan per pilihan. */
+export const usesReasons = (subject: string) => subject === "TKP" || isSkbCode(subject);
 export type DifficultyT = (typeof DIFFICULTIES)[number];
 
 const optionSchema = z.object({
@@ -26,6 +31,9 @@ export const questionSchema = z
     body: z.string().trim().min(10, "Pertanyaan minimal 10 karakter.").max(4000, "Maksimal 4000 karakter."),
     explanation: z.string().trim().max(4000, "Maksimal 4000 karakter."),
     tips: z.string().trim().max(2000, "Maksimal 2000 karakter."),
+    applicationExample: z.string().trim().max(3000, "Maksimal 3000 karakter."),
+    reference: z.string().trim().max(1000, "Maksimal 1000 karakter."),
+    level: z.enum(LEVELS),
     isActive: z.boolean(),
     options: z.array(optionSchema).length(5),
   })
@@ -56,7 +64,7 @@ export type QuestionFormValues = Record<string, string>;
 
 export function formToValues(fd: FormData): QuestionFormValues {
   const v: QuestionFormValues = {};
-  for (const k of ["subject", "topicId", "difficulty", "body", "explanation", "tips", "isActive", "correct"]) v[k] = str(fd, k);
+  for (const k of ["subject", "topicId", "difficulty", "body", "explanation", "tips", "applicationExample", "reference", "level", "isActive", "correct"]) v[k] = str(fd, k);
   for (const l of LABELS) {
     v[`body_${l}`] = str(fd, `body_${l}`);
     v[`weight_${l}`] = str(fd, `weight_${l}`);
@@ -75,12 +83,15 @@ export function valuesToInput(v: QuestionFormValues) {
     body: v.body,
     explanation: v.explanation ?? "",
     tips: v.tips ?? "",
+    applicationExample: v.applicationExample ?? "",
+    reference: v.reference ?? "",
+    level: v.level ?? "",
     isActive: v.isActive === "on",
     options: LABELS.map((l) => ({
       body: v[`body_${l}`] ?? "",
       weight: isTkp ? Number.parseInt(v[`weight_${l}`] ?? "", 10) || 0 : v.correct === l ? 5 : 0,
       isCorrect: !isTkp && v.correct === l,
-      reason: isTkp ? (v[`reason_${l}`] ?? "") : "",
+      reason: usesReasons(v.subject) ? (v[`reason_${l}`] ?? "") : "",
     })),
   };
 }

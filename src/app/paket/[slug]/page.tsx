@@ -13,6 +13,7 @@ import { startExamAction } from "@/app/ujian/actions";
 import { findRunningSessionId } from "@/lib/exam/engine";
 import { getPackageBySlug } from "@/lib/data/packages";
 import { kindLabel } from "@/lib/validation/package";
+import { DIFFICULTY_LABEL, SKB_CODES, SKD_CODES, SUBJECT_NAMES, levelLabel } from "@/config/categories";
 
 export const metadata: Metadata = { title: "Detail Paket" };
 export const instant = false;
@@ -37,6 +38,11 @@ export default async function PackageDetailPage({ params, searchParams }: PagePr
           </Link>
           <p className="mt-6 text-sm font-semibold uppercase tracking-wider text-gold-600">{kindLabel(pkg.kind)}</p>
           <h1 className="mt-1 text-3xl font-bold text-navy-950">{pkg.name}</h1>
+          <p className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
+            <span className="rounded-full bg-navy-50 px-2.5 py-1 text-navy-700">{pkg.categoryCode === "SKB" ? "SKB Pranata Komputer Ahli" : "SKD CPNS"}</span>
+            {levelLabel(pkg.level) && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">{levelLabel(pkg.level)}</span>}
+            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">{pkg.difficulty ? DIFFICULTY_LABEL[pkg.difficulty] : "Campuran"}</span>
+          </p>
           {pkg.description && <p className="mt-3 text-slate-600">{pkg.description}</p>}
 
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
@@ -60,11 +66,11 @@ export default async function PackageDetailPage({ params, searchParams }: PagePr
           <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="font-bold text-navy-950">Komposisi soal</h2>
             <ul className="mt-3 space-y-2 text-sm text-slate-700">
-              {(["TWK", "TIU", "TKP"] as const).map((s) =>
-                pkg.counts[s] > 0 ? (
-                  <li key={s} className="flex justify-between border-b border-slate-100 pb-2 last:border-0">
-                    <span>{s === "TWK" ? "Tes Wawasan Kebangsaan (TWK)" : s === "TIU" ? "Tes Intelegensia Umum (TIU)" : "Tes Karakteristik Pribadi (TKP)"}</span>
-                    <strong>{pkg.counts[s]} soal</strong>
+              {([...SKD_CODES, ...SKB_CODES] as const).map((c) =>
+                (pkg.counts[c] ?? 0) > 0 ? (
+                  <li key={c} className="flex justify-between gap-3 border-b border-slate-100 pb-2 last:border-0">
+                    <span>{SUBJECT_NAMES[c]}{c === "TWK" || c === "TIU" || c === "TKP" ? ` (${c})` : ""}</span>
+                    <strong className="shrink-0">{pkg.counts[c]} soal</strong>
                   </li>
                 ) : null,
               )}
@@ -77,7 +83,7 @@ export default async function PackageDetailPage({ params, searchParams }: PagePr
             </h2>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>Timer berjalan dari server, jadi menutup halaman tidak menghentikan waktu.</li>
-              <li>TWK dan TIU: jawaban benar bernilai 5. TKP: setiap pilihan bernilai 1 sampai 5.</li>
+              {pkg.categoryCode === "SKB" ? <li>Jawaban benar bernilai 5, salah dan kosong bernilai 0 (bobot dapat diatur administrator).</li> : <li>TWK dan TIU: jawaban benar bernilai 5. TKP: setiap pilihan bernilai 1 sampai 5.</li>}
               <li>Kunci jawaban dan pembahasan baru tampil setelah ujian selesai.</li>
             </ul>
           </section>
