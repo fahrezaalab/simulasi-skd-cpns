@@ -207,3 +207,10 @@ Seluruh 30 soal TWK dan 27 dari 35 soal TIU (verbal, silogisme, analitis, numeri
 - `/admin/hasil`: hasil peserta dengan filter SKD/SKB dan ekspor Excel.
 - `/admin/pengaturan`: ambang batas SKD (nilai bukan ketetapan resmi BKN); pengaturan SKB ada di `/admin/skb`.
 - Semua halaman dan aksi memverifikasi peran admin di server.
+
+## Level kesulitan dan Mini Tryout (bagian 1: fondasi)
+
+- Setiap soal punya `exam_level` (EASY, NORMAL, MASTER). Soal lama dipetakan dari tingkat lama: mudah → EASY, sedang → NORMAL, sulit → MASTER (dapat diubah di Bank Soal atau lewat kolom "Level Ujian" pada Excel).
+- Paket berlevel hanya boleh berisi soal level yang sama. Full Test berlevel (`skd-full-*`, `skb-full-*`) dan Mini Tryout (`mini-*`, 10 soal, 12 menit, dipilih acak saat dimulai) dibuat otomatis oleh seed dan hanya aktif bila soal tayang mencukupi komposisi. Admin tidak dapat mengaktifkannya sebelum cukup.
+- `/admin/level` menampilkan jumlah soal tayang dan draf per jenis ujian, kategori, dan level.
+- Hasil Mini Tryout tidak pernah dinyatakan lulus atau tidak lulus passing grade.

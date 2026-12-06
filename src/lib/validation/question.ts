@@ -28,6 +28,7 @@ export const questionSchema = z
     subject: z.enum(SUBJECTS, { error: "Pilih kategori." }),
     topicId: z.string().uuid().nullable(),
     difficulty: z.enum(DIFFICULTIES, { error: "Pilih tingkat kesulitan." }),
+    examLevel: z.enum(["easy", "normal", "master"], { error: "Pilih level ujian." }),
     body: z.string().trim().min(10, "Pertanyaan minimal 10 karakter.").max(4000, "Maksimal 4000 karakter."),
     explanation: z.string().trim().max(4000, "Maksimal 4000 karakter."),
     tips: z.string().trim().max(2000, "Maksimal 2000 karakter."),
@@ -64,7 +65,7 @@ export type QuestionFormValues = Record<string, string>;
 
 export function formToValues(fd: FormData): QuestionFormValues {
   const v: QuestionFormValues = {};
-  for (const k of ["subject", "topicId", "difficulty", "body", "explanation", "tips", "applicationExample", "reference", "level", "isActive", "correct"]) v[k] = str(fd, k);
+  for (const k of ["subject", "topicId", "difficulty", "examLevel", "body", "explanation", "tips", "applicationExample", "reference", "level", "isActive", "correct"]) v[k] = str(fd, k);
   for (const l of LABELS) {
     v[`body_${l}`] = str(fd, `body_${l}`);
     v[`weight_${l}`] = str(fd, `weight_${l}`);
@@ -80,6 +81,7 @@ export function valuesToInput(v: QuestionFormValues) {
     subject: v.subject,
     topicId: v.topicId ? v.topicId : null,
     difficulty: v.difficulty,
+    examLevel: v.examLevel || "normal",
     body: v.body,
     explanation: v.explanation ?? "",
     tips: v.tips ?? "",

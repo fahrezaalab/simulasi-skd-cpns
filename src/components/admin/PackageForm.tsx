@@ -137,6 +137,16 @@ export function PackageForm({ initial, questions, packageId }: Props) {
             <option value="sulit">Sulit</option>
           </select>
         </div>
+        <div>
+          <label htmlFor="examLevel" className="mb-1.5 block text-sm font-medium text-navy-900">Level ujian</label>
+          <select id="examLevel" name="examLevel" value={v.examLevel} onChange={(ev) => set("examLevel", ev.target.value)} className={cn(field, ok)}>
+            <option value="">Campuran (paket lama)</option>
+            <option value="easy">EASY</option>
+            <option value="normal">NORMAL</option>
+            <option value="master">MASTER</option>
+          </select>
+          <p className="mt-1 text-xs text-slate-500">Paket berlevel hanya boleh berisi soal level yang sama; Full Test berlevel butuh komposisi lengkap untuk bisa aktif.</p>
+        </div>
         {category === "SKB" && (
           <div>
             <label htmlFor="level" className="mb-1.5 block text-sm font-medium text-navy-900">Jenjang jabatan</label>
@@ -205,7 +215,7 @@ export function PackageForm({ initial, questions, packageId }: Props) {
                       <label className="flex cursor-pointer items-start gap-3 px-3 py-2 text-sm hover:bg-slate-50">
                         <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-navy-700" checked={selected.has(q.id)} onChange={() => toggle(q.id)} />
                         <span className="min-w-0 flex-1 text-slate-700">{q.body}</span>
-                        <span className="shrink-0 text-xs text-slate-400">{q.difficulty}{q.isActive ? "" : " · nonaktif"}</span>
+                        <span className="shrink-0 text-xs text-slate-400">{q.examLevel.toUpperCase()} · {q.difficulty}{q.isActive ? "" : " · nonaktif"}</span>
                       </label>
                     </li>
                   ))}

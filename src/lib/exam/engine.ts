@@ -1,4 +1,5 @@
 import "server-only";
+import { packageReadiness } from "@/lib/data/readiness";
 import { randomInt } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -49,20 +50,43 @@ export async function startOrResumeSession(userId: string, slug: string): Promis
     await finalizeSession(s.id, userId, "waktu_habis"); // sesi lama sudah lewat waktu
   }
 
-  const rows = await db
-    .select({ id: questions.id })
-    .from(examPackageQuestions)
-    .innerJoin(questions, eq(questions.id, examPackageQuestions.questionId))
-    .where(and(eq(examPackageQuestions.packageId, pkg.id), eq(questions.isActive, true)))
-    .orderBy(asc(examPackageQuestions.position));
-  if (rows.length === 0) return { ok: false, message: "Paket ini belum memiliki soal aktif." };
+  // Paket berlevel/Mini Tryout hanya boleh dimulai bila soal bertingkat sama mencukupi.
+  const ready = await packageReadiness(pkg);
+  if (!ready.ok) return { ok: false, message: `Paket ini belum tersedia. ${ready.message}` };
 
-  const order = pkg.shuffleQuestions ? shuffle(rows.map((r) => r.id)) : rows.map((r) => r.id);
+  let ids: string[];
+  if (pkg.mode === "mini" && pkg.composition && pkg.examLevel) {
+    // Mini Tryout: 10 soal dipilih acak dari kolam soal aktif pada level terpilih, sesuai komposisi kategori.
+    ids = [];
+    for (const [code, n] of Object.entries(pkg.composition)) {
+      const picked = await db
+        .select({ id: questions.id })
+        .from(questions)
+        .innerJoin(subjects, eq(subjects.id, questions.subjectId))
+        .where(and(eq(subjects.code, code as never), eq(questions.isActive, true), eq(questions.examLevel, pkg.examLevel)))
+        .orderBy(sql`random()`)
+        .limit(n);
+      ids.push(...picked.map((r) => r.id));
+    }
+  } else {
+    const rows = await db
+      .select({ id: questions.id })
+      .from(examPackageQuestions)
+      .innerJoin(questions, eq(questions.id, examPackageQuestions.questionId))
+      .where(and(eq(examPackageQuestions.packageId, pkg.id), eq(questions.isActive, true)))
+      .orderBy(asc(examPackageQuestions.position));
+    ids = rows.map((r) => r.id);
+  }
+  if (ids.length === 0) return { ok: false, message: "Paket ini belum memiliki soal aktif." };
+
+  const order = pkg.mode === "mini" || pkg.shuffleQuestions ? shuffle(ids) : ids;
   const [created] = await db
     .insert(examSessions)
     .values({
       userId,
       packageId: pkg.id,
+      examLevel: pkg.examLevel,
+      examMode: pkg.mode,
       questionOrder: order,
       expiresAt: sql`now() + make_interval(mins => ${pkg.durationMinutes})`,
     })
@@ -301,7 +325,7 @@ export async function finalizeSession(sessionId: string, userId: string, reason:
         correctCount: correct,
         wrongCount: wrong,
         blankCount: blank,
-        isPassed: evaluation.passed,
+        isPassed: s.examMode === "mini" ? null : evaluation.passed,
         maxScore: (counts.TWK + counts.TIU + counts.TKP) * 5,
         durationSeconds,
       })

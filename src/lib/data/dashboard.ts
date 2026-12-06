@@ -73,7 +73,7 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
              join subjects sj on sj.id = q.subject_id
          ) c
          join exam_packages pk on pk.id = r.package_id
-        where r.user_id = $1 and pk.category_id = '00000000-0000-4000-8000-000000000001'
+        where r.user_id = $1 and pk.category_id = '00000000-0000-4000-8000-000000000001' and pk.mode <> 'mini'
         order by r.created_at desc
         limit 50`,
       [userId],
@@ -196,7 +196,7 @@ export async function getSkbDashboardData(userId: string): Promise<SkbDashboardD
       `select r.session_id, p.name as package_name, r.created_at, r.correct_count, r.wrong_count, r.blank_count, r.total_score, r.max_score
          from exam_results r
          join exam_packages p on p.id = r.package_id
-        where r.user_id = $1 and p.category_id = '00000000-0000-4000-8000-000000000002'
+        where r.user_id = $1 and p.category_id = '00000000-0000-4000-8000-000000000002' and p.mode <> 'mini'
         order by r.created_at desc limit 50`,
       [userId],
     );
@@ -220,7 +220,7 @@ export async function getSkbDashboardData(userId: string): Promise<SkbDashboardD
       `select sj.code, sj.name, count(*)::int as total,
               count(*) filter (where qo.is_correct)::int as correct
          from exam_results r
-         join exam_packages p on p.id = r.package_id and p.category_id = '00000000-0000-4000-8000-000000000002'
+         join exam_packages p on p.id = r.package_id and p.category_id = '00000000-0000-4000-8000-000000000002' and p.mode <> 'mini'
          join exam_sessions es on es.id = r.session_id
          cross join lateral jsonb_array_elements_text(es.question_order) qid
          join questions q on q.id = qid::uuid

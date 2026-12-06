@@ -83,6 +83,15 @@ export function QuestionForm({ topics, initial, questionId, imageId }: Props) {
           </select>
           <Err msg={e.difficulty} />
         </div>
+        <div>
+          <label htmlFor="examLevel" className="mb-1.5 block text-sm font-medium text-navy-900">Level ujian</label>
+          <select id="examLevel" name="examLevel" defaultValue={v.examLevel || "normal"} className={cn(field, e.examLevel ? bad : ok)}>
+            <option value="easy">EASY (pemula)</option>
+            <option value="normal">NORMAL (menengah)</option>
+            <option value="master">MASTER (lanjutan)</option>
+          </select>
+          <Err msg={e.examLevel} />
+        </div>
       </section>
 
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">

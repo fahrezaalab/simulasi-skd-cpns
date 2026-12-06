@@ -48,6 +48,7 @@ export const packageSchema = z.object({
   kind: z.enum(["full", "twk", "tiu", "tkp", "tingkat_kesulitan", "lainnya", "skb_full", "skb_latihan"], { error: "Pilih jenis paket." }),
   level: z.enum(["", ...JOB_LEVELS.map((j) => j.value)] as [string, ...string[]]),
   difficulty: z.enum(["", "mudah", "sedang", "sulit"]),
+  examLevel: z.enum(["", "easy", "normal", "master"]),
   durationMinutes: z.number({ error: "Durasi harus berupa angka." }).int("Durasi harus bilangan bulat.").min(1, "Durasi minimal 1 menit.").max(300, "Durasi maksimal 300 menit."),
   shuffleQuestions: z.boolean(),
   shuffleOptions: z.boolean(),
@@ -73,6 +74,7 @@ export interface PackageFormValues {
   level: string;
   kind: string;
   difficulty: string;
+  examLevel: string;
   durationMinutes: string;
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
@@ -90,6 +92,7 @@ export function formToPackageValues(fd: FormData): PackageFormValues {
     level: s("level"),
     kind: s("kind"),
     difficulty: s("difficulty"),
+    examLevel: s("examLevel"),
     durationMinutes: s("durationMinutes"),
     shuffleQuestions: fd.get("shuffleQuestions") === "on",
     shuffleOptions: fd.get("shuffleOptions") === "on",

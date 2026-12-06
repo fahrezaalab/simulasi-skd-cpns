@@ -21,6 +21,7 @@ export default async function EditQuestionPage({ params }: PageProps<"/admin/soa
     subject: q.subject,
     topicId: q.topicId ?? "",
     difficulty: q.difficulty,
+    examLevel: q.examLevel,
     body: q.body,
     explanation: q.explanation ?? "",
     tips: q.tips ?? "",

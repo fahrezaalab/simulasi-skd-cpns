@@ -19,7 +19,7 @@ export default async function NewPackagePage() {
       </div>
       <PackageForm
         questions={questions}
-        initial={{ name: "", slug: "", description: "", category: "SKD", level: "", kind: "lainnya", difficulty: "", durationMinutes: "100", shuffleQuestions: false, shuffleOptions: false, isActive: true, questionIds: [] }}
+        initial={{ name: "", slug: "", description: "", category: "SKD", level: "", kind: "lainnya", difficulty: "", examLevel: "", durationMinutes: "100", shuffleQuestions: false, shuffleOptions: false, isActive: true, questionIds: [] }}
       />
     </div>
   );
