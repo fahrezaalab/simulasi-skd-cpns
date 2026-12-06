@@ -16,6 +16,7 @@
     "test": "tsx --conditions=react-server --test \"tests/*.test.ts\"",
     "db:seed-demo": "tsx scripts/seed-demo.ts",
     "verify:mini": "tsx --conditions=react-server scripts/verify-mini-combos.mts",
+    "check:pools": "tsx scripts/check-pools.mts",
     "verify:full": "tsx --conditions=react-server scripts/verify-full-levels.mts"
   },
   "dependencies": {
