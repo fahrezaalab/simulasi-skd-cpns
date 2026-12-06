@@ -1,26 +1,30 @@
 import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { examPackageQuestions, examPackages, questions, subjects } from "@/db/schema";
+import { examCategories, examPackageQuestions, examPackages, questions, subjects } from "@/db/schema";
+import type { AnySubjectCode, CategoryCode, JobLevel } from "@/config/categories";
 
 export interface PackageRow {
   id: string;
   slug: string;
   name: string;
   description: string | null;
-  kind: "full" | "twk" | "tiu" | "tkp" | "tingkat_kesulitan" | "lainnya";
+  kind: "full" | "twk" | "tiu" | "tkp" | "tingkat_kesulitan" | "lainnya" | "skb_full" | "skb_latihan";
+  categoryCode: CategoryCode;
+  level: JobLevel | null;
   difficulty: "mudah" | "sedang" | "sulit" | null;
   durationMinutes: number;
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
   isActive: boolean;
   /** Jumlah soal aktif per kategori (yang benar-benar akan muncul saat ujian). */
-  counts: { TWK: number; TIU: number; TKP: number };
+  counts: Partial<Record<AnySubjectCode, number>>;
   /** Total soal di paket, termasuk yang nonaktif. */
   totalAssigned: number;
 }
 
-const emptyCounts = () => ({ TWK: 0, TIU: 0, TKP: 0 });
+/** Total soal aktif dalam paket. */
+export const activeTotal = (p: Pick<PackageRow, "counts">) => Object.values(p.counts).reduce((a, b) => a + (b ?? 0), 0);
 
 async function withCounts(rows: Omit<PackageRow, "counts" | "totalAssigned">[]): Promise<PackageRow[]> {
   if (rows.length === 0) return [];
@@ -38,14 +42,14 @@ async function withCounts(rows: Omit<PackageRow, "counts" | "totalAssigned">[]):
 
   const map = new Map<string, { counts: PackageRow["counts"]; total: number }>();
   for (const a of agg) {
-    const cur = map.get(a.packageId) ?? { counts: emptyCounts(), total: 0 };
+    const cur = map.get(a.packageId) ?? { counts: {} as PackageRow["counts"], total: 0 };
     cur.counts[a.subject] = a.active;
     cur.total += a.total;
     map.set(a.packageId, cur);
   }
   return rows.map((r) => {
     const m = map.get(r.id);
-    return { ...r, counts: m?.counts ?? emptyCounts(), totalAssigned: m?.total ?? 0 };
+    return { ...r, counts: m?.counts ?? {}, totalAssigned: m?.total ?? 0 };
   });
 }
 
@@ -55,6 +59,8 @@ const packageColumns = {
   name: examPackages.name,
   description: examPackages.description,
   kind: examPackages.kind,
+  categoryCode: sql<CategoryCode>`${examCategories.code}`,
+  level: examPackages.level,
   difficulty: examPackages.difficulty,
   durationMinutes: examPackages.durationMinutes,
   shuffleQuestions: examPackages.shuffleQuestions,
@@ -65,11 +71,12 @@ const packageColumns = {
 const kindOrder = sql`case ${examPackages.kind} when 'full' then 0 when 'twk' then 1 when 'tiu' then 2 when 'tkp' then 3 else 4 end`;
 
 /** Daftar paket. Peserta hanya melihat yang aktif; admin melihat semuanya. */
-export async function listPackages(opts: { onlyActive: boolean }) {
+export async function listPackages(opts: { onlyActive: boolean; category?: CategoryCode }) {
   const rows = await db
     .select(packageColumns)
     .from(examPackages)
-    .where(opts.onlyActive ? eq(examPackages.isActive, true) : undefined)
+    .innerJoin(examCategories, eq(examCategories.id, examPackages.categoryId))
+    .where(and(opts.onlyActive ? eq(examPackages.isActive, true) : undefined, opts.category ? eq(examCategories.code, opts.category) : undefined))
     .orderBy(kindOrder, asc(examPackages.name));
   return withCounts(rows);
 }
@@ -78,13 +85,14 @@ export async function getPackageBySlug(slug: string, opts: { onlyActive: boolean
   const rows = await db
     .select(packageColumns)
     .from(examPackages)
+    .innerJoin(examCategories, eq(examCategories.id, examPackages.categoryId))
     .where(and(eq(examPackages.slug, slug), opts.onlyActive ? eq(examPackages.isActive, true) : undefined))
     .limit(1);
   return (await withCounts(rows))[0] ?? null;
 }
 
 export async function getPackageForEdit(id: string) {
-  const rows = await db.select(packageColumns).from(examPackages).where(eq(examPackages.id, id)).limit(1);
+  const rows = await db.select(packageColumns).from(examPackages).innerJoin(examCategories, eq(examCategories.id, examPackages.categoryId)).where(eq(examPackages.id, id)).limit(1);
   if (rows.length === 0) return null;
   const selected = await db
     .select({ questionId: examPackageQuestions.questionId })
@@ -96,7 +104,7 @@ export async function getPackageForEdit(id: string) {
 
 export interface SelectableQuestion {
   id: string;
-  subject: "TWK" | "TIU" | "TKP";
+  subject: AnySubjectCode;
   body: string;
   difficulty: "mudah" | "sedang" | "sulit";
   isActive: boolean;

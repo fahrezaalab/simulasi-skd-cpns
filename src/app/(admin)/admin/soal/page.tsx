@@ -5,6 +5,7 @@ import { DeleteQuestionButton } from "@/components/admin/DeleteQuestionButton";
 import { FormAlert } from "@/components/auth/FormFields";
 import { buttonClasses } from "@/components/ui/Button";
 import { listQuestions, questionStats } from "@/lib/data/questions";
+import { ALL_SUBJECT_CODES, SKB_GROUPS, type AnySubjectCode } from "@/config/categories";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Bank Soal" };
@@ -15,6 +16,12 @@ const SUBJECT_COLOR: Record<string, string> = {
   TWK: "bg-navy-100 text-navy-800",
   TIU: "bg-sky-100 text-sky-800",
   TKP: "bg-gold-100 text-gold-600",
+  PEM: "bg-violet-100 text-violet-800",
+  DB: "bg-teal-100 text-teal-800",
+  JAR: "bg-cyan-100 text-cyan-800",
+  KEM: "bg-rose-100 text-rose-800",
+  ANA: "bg-orange-100 text-orange-800",
+  DAT: "bg-lime-100 text-lime-800",
 };
 const DIFF_COLOR: Record<string, string> = {
   mudah: "bg-emerald-50 text-emerald-700",
@@ -24,7 +31,7 @@ const DIFF_COLOR: Record<string, string> = {
 
 export default async function QuestionBankPage({ searchParams }: PageProps<"/admin/soal">) {
   const sp = await searchParams;
-  const subject = ["TWK", "TIU", "TKP"].includes(one(sp.subject) ?? "") ? (one(sp.subject) as "TWK" | "TIU" | "TKP") : undefined;
+  const subject = (ALL_SUBJECT_CODES as string[]).includes(one(sp.subject) ?? "") ? (one(sp.subject) as AnySubjectCode) : undefined;
   const difficulty = ["mudah", "sedang", "sulit"].includes(one(sp.difficulty) ?? "") ? (one(sp.difficulty) as "mudah" | "sedang" | "sulit") : undefined;
   const status = ["aktif", "nonaktif"].includes(one(sp.status) ?? "") ? (one(sp.status) as "aktif" | "nonaktif") : undefined;
   const q = one(sp.q)?.trim().slice(0, 100) || undefined;
@@ -67,7 +74,7 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
       {sp.status === "terhapus" && <FormAlert type="success">Soal berhasil dihapus.</FormAlert>}
       {notice && <FormAlert type="info">{notice}</FormAlert>}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {stats.map((s) => (
           <div key={s.subject} className="rounded-2xl border border-slate-200 bg-white p-4">
             <p className="text-sm font-medium text-slate-500">{s.subject}</p>
@@ -84,9 +91,16 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
         </div>
         <select name="subject" defaultValue={subject ?? ""} className={select} aria-label="Kategori">
           <option value="">Semua kategori</option>
-          <option value="TWK">TWK</option>
-          <option value="TIU">TIU</option>
-          <option value="TKP">TKP</option>
+          <optgroup label="SKD">
+            <option value="TWK">TWK</option>
+            <option value="TIU">TIU</option>
+            <option value="TKP">TKP</option>
+          </optgroup>
+          <optgroup label="SKB Pranata Komputer">
+            {SKB_GROUPS.map((g) => (
+              <option key={g.code} value={g.code}>{g.code} · {g.short}</option>
+            ))}
+          </optgroup>
         </select>
         <select name="difficulty" defaultValue={difficulty ?? ""} className={select} aria-label="Tingkat">
           <option value="">Semua tingkat</option>

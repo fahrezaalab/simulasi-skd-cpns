@@ -1,10 +1,11 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
+import type { AnySubjectCode } from "@/config/categories";
 import { questionOptions, questions, subjects, topics } from "@/db/schema";
 
 export interface QuestionFilters {
-  subject?: "TWK" | "TIU" | "TKP";
+  subject?: AnySubjectCode;
   difficulty?: "mudah" | "sedang" | "sulit";
   status?: "aktif" | "nonaktif";
   q?: string;
@@ -59,6 +60,9 @@ export async function getQuestion(id: string) {
       difficulty: questions.difficulty,
       explanation: questions.explanation,
       tips: questions.tips,
+      applicationExample: questions.applicationExample,
+      reference: questions.reference,
+      level: questions.level,
       isActive: questions.isActive,
       seedKey: questions.seedKey,
     })

@@ -3,10 +3,12 @@ import { randomInt } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getPassingGrade } from "@/lib/data/settings";
+import { SUBJECT_SHORT, type AnySubjectCode, type SkdCode } from "@/config/categories";
 import { stableOrder } from "@/lib/exam/order";
 import { evaluate } from "@/lib/exam/scoring";
 import {
   examAnswers,
+  examCategories,
   examPackageQuestions,
   examPackages,
   examResults,
@@ -88,12 +90,16 @@ export async function findRunningSessionId(userId: string, packageId: string) {
 export interface ExamPayload {
   sessionId: string;
   packageName: string;
+  participantName: string;
+  categoryCode: "SKD" | "SKB";
   /** Waktu server saat payload dibuat dan batas akhir (ms epoch) untuk timer di klien. */
   serverNow: number;
   expiresAt: number;
   questions: {
     id: string;
-    subject: "TWK" | "TIU" | "TKP";
+    subject: AnySubjectCode;
+    /** Nama subtes/kelompok kompetensi untuk label di ruang ujian. */
+    subjectLabel: string;
     body: string;
     imageId: string | null;
     /** Hanya id, label tampilan, dan teks. Kunci jawaban, bobot, dan pembahasan TIDAK ikut dikirim. */
@@ -105,7 +111,7 @@ export interface ExamPayload {
 export type LoadResult = { state: "ok"; payload: ExamPayload } | { state: "finished"; sessionId: string } | { state: "missing" };
 
 /** Muat sesi ujian milik user. Bila waktu sudah habis, sesi langsung diselesaikan. */
-export async function loadExam(sessionId: string, userId: string): Promise<LoadResult> {
+export async function loadExam(sessionId: string, userId: string, participantName = "Peserta"): Promise<LoadResult> {
   const [s] = await db
     .select()
     .from(examSessions)
@@ -118,7 +124,12 @@ export async function loadExam(sessionId: string, userId: string): Promise<LoadR
     return { state: "finished", sessionId };
   }
 
-  const [pkg] = await db.select().from(examPackages).where(eq(examPackages.id, s.packageId)).limit(1);
+  const [pkg] = await db
+    .select({ name: examPackages.name, shuffleOptions: examPackages.shuffleOptions, category: examCategories.code })
+    .from(examPackages)
+    .innerJoin(examCategories, eq(examCategories.id, examPackages.categoryId))
+    .where(eq(examPackages.id, s.packageId))
+    .limit(1);
   const ids = s.questionOrder;
 
   const qRows = await db
@@ -140,7 +151,7 @@ export async function loadExam(sessionId: string, userId: string): Promise<LoadR
     if (!q) continue;
     let opts = oRows.filter((o) => o.questionId === id);
     if (pkg?.shuffleOptions) opts = stableOrder(opts, s.id);
-    list.push({ id, subject: q.subject, body: q.body, imageId: q.imageId, options: opts.map((o) => ({ id: o.id, body: o.body })) });
+    list.push({ id, subject: q.subject, subjectLabel: SUBJECT_SHORT[q.subject], body: q.body, imageId: q.imageId, options: opts.map((o) => ({ id: o.id, body: o.body })) });
   }
 
   const aRows = await db.select().from(examAnswers).where(eq(examAnswers.sessionId, sessionId));
@@ -149,7 +160,7 @@ export async function loadExam(sessionId: string, userId: string): Promise<LoadR
 
   return {
     state: "ok",
-    payload: { sessionId, packageName: pkg?.name ?? "Simulasi", serverNow: Date.now(), expiresAt: s.expiresAt.getTime(), questions: list, answers },
+    payload: { sessionId, packageName: pkg?.name ?? "Simulasi", participantName, categoryCode: pkg?.category === "SKB" ? "SKB" : "SKD", serverNow: Date.now(), expiresAt: s.expiresAt.getTime(), questions: list, answers },
   };
 }
 
@@ -220,10 +231,44 @@ export async function finalizeSession(sessionId: string, userId: string, reason:
       .innerJoin(subjects, eq(subjects.id, questions.subjectId))
       .where(eq(examAnswers.sessionId, sessionId));
 
-    const score = { TWK: 0, TIU: 0, TKP: 0 };
+    const [cat] = await tx
+      .select({ code: examCategories.code, scoring: examCategories.scoring })
+      .from(examPackages)
+      .innerJoin(examCategories, eq(examCategories.id, examPackages.categoryId))
+      .where(eq(examPackages.id, s.packageId))
+      .limit(1);
+    const finished = s.finishedAt ?? new Date();
+    const durationSeconds = Math.max(0, Math.round((finished.getTime() - s.startedAt.getTime()) / 1000));
+
+    if (cat?.code === "SKB") {
+      // SKB: nilai dari aturan kategori (benar/salah/kosong) yang dapat diubah admin, tanpa memengaruhi SKD.
+      const { correctPoint, wrongPoint, blankPoint } = cat.scoring;
+      const correct = rows.filter((r) => r.isCorrect).length;
+      const wrong = rows.length - correct;
+      const blank = s.questionOrder.length - rows.length;
+      await tx
+        .insert(examResults)
+        .values({
+          sessionId,
+          userId,
+          packageId: s.packageId,
+          totalScore: correct * correctPoint + wrong * wrongPoint + blank * blankPoint,
+          maxScore: s.questionOrder.length * correctPoint,
+          correctCount: correct,
+          wrongCount: wrong,
+          blankCount: blank,
+          isPassed: null,
+          durationSeconds,
+        })
+        .onConflictDoNothing({ target: examResults.sessionId });
+      return;
+    }
+
+    const score: Record<SkdCode, number> = { TWK: 0, TIU: 0, TKP: 0 };
     let correct = 0;
     let wrong = 0;
     for (const r of rows) {
+      if (r.subject !== "TWK" && r.subject !== "TIU" && r.subject !== "TKP") continue;
       score[r.subject] += r.weight;
       if (r.subject !== "TKP") {
         if (r.isCorrect) correct++;
@@ -233,16 +278,15 @@ export async function finalizeSession(sessionId: string, userId: string, reason:
     const blank = s.questionOrder.length - rows.length;
 
     // Status ambang batas dari pengaturan admin; hanya berlaku untuk paket yang memuat TWK, TIU, dan TKP.
-    const counts = { TWK: 0, TIU: 0, TKP: 0 };
+    const counts: Record<SkdCode, number> = { TWK: 0, TIU: 0, TKP: 0 };
     const subj = await tx
       .select({ code: subjects.code, n: sql<number>`count(*)::int` })
       .from(questions)
       .innerJoin(subjects, eq(subjects.id, questions.subjectId))
       .where(inArray(questions.id, s.questionOrder))
       .groupBy(subjects.code);
-    for (const x of subj) counts[x.code] = x.n;
+    for (const x of subj) if (x.code === "TWK" || x.code === "TIU" || x.code === "TKP") counts[x.code] = x.n;
     const evaluation = evaluate(score, counts, await getPassingGrade());
-    const finished = s.finishedAt ?? new Date();
 
     await tx
       .insert(examResults)
@@ -258,7 +302,8 @@ export async function finalizeSession(sessionId: string, userId: string, reason:
         wrongCount: wrong,
         blankCount: blank,
         isPassed: evaluation.passed,
-        durationSeconds: Math.max(0, Math.round((finished.getTime() - s.startedAt.getTime()) / 1000)),
+        maxScore: (counts.TWK + counts.TIU + counts.TKP) * 5,
+        durationSeconds,
       })
       .onConflictDoNothing({ target: examResults.sessionId });
   });

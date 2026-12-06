@@ -11,6 +11,7 @@ import { settingSeeds, subjectSeeds, topicSeeds } from "../src/db/seed/catalog";
 import { tiuSeeds } from "../src/db/seed/tiu";
 import { tkpSeeds } from "../src/db/seed/tkp";
 import { twkSeeds } from "../src/db/seed/twk";
+import { skbPackageSeeds, skbQuestions, skbSubjectSeeds, topicName } from "../src/db/seed/skb-catalog";
 
 for (const file of [".env.local", ".env"]) {
   try {
@@ -109,6 +110,67 @@ async function main() {
       const existing = await tx.select().from(schema.examPackageQuestions).where(eq(schema.examPackageQuestions.packageId, pkgId));
       if (existing.length === 0) {
         await tx.insert(schema.examPackageQuestions).values(p.ids.map((questionId, i) => ({ packageId: pkgId, questionId, position: i + 1 })));
+      }
+    }
+
+    // ===== SKB Pranata Komputer Ahli (kategori terpisah dari SKD) =====
+    const skbSubjectId: Record<string, string> = {};
+    for (const s of skbSubjectSeeds) {
+      const [row] = await tx
+        .insert(schema.subjects)
+        .values({ ...s, categoryId: schema.SKB_CATEGORY_ID })
+        .onConflictDoUpdate({ target: schema.subjects.code, set: { name: s.name, description: s.description, sortOrder: s.sortOrder, categoryId: schema.SKB_CATEGORY_ID } })
+        .returning();
+      skbSubjectId[s.code] = row.id;
+    }
+    const skbTopicId: Record<string, string> = {};
+    const seenTopics = new Map<string, number>();
+    for (const q of skbQuestions) {
+      const key = `${q.group}:${q.topic}`;
+      if (skbTopicId[key]) continue;
+      const order = (seenTopics.get(q.group) ?? 0) + 1;
+      seenTopics.set(q.group, order);
+      const [row] = await tx
+        .insert(schema.topics)
+        .values({ subjectId: skbSubjectId[q.group], slug: q.topic, name: topicName(q.topic), sortOrder: order })
+        .onConflictDoUpdate({ target: [schema.topics.subjectId, schema.topics.slug], set: { name: topicName(q.topic), sortOrder: order } })
+        .returning();
+      skbTopicId[key] = row.id;
+    }
+    const skbQuestionId: Record<string, string> = {};
+    for (const s of skbQuestions) {
+      const values = {
+        seedKey: s.code,
+        subjectId: skbSubjectId[s.group],
+        topicId: skbTopicId[`${s.group}:${s.topic}`],
+        body: s.q,
+        difficulty: s.diff,
+        explanation: s.explain,
+        tips: null,
+        applicationExample: s.application,
+        reference: s.reference,
+        level: s.level,
+      };
+      const [q] = await tx.insert(schema.questions).values(values).onConflictDoUpdate({ target: schema.questions.seedKey, set: values }).returning();
+      skbQuestionId[s.code] = q.id;
+      for (const [i, o] of s.options.entries()) {
+        const v = { questionId: q.id, label: L[i], body: o.body, weight: o.isCorrect ? 5 : 0, isCorrect: o.isCorrect, reason: o.reason };
+        await tx
+          .insert(schema.questionOptions)
+          .values(v)
+          .onConflictDoUpdate({ target: [schema.questionOptions.questionId, schema.questionOptions.label], set: v });
+      }
+    }
+    for (const p of skbPackageSeeds) {
+      const [pkg] = await tx
+        .insert(schema.examPackages)
+        .values({ slug: p.slug, name: p.name, kind: p.kind, description: p.description, durationMinutes: p.duration, categoryId: schema.SKB_CATEGORY_ID })
+        .onConflictDoNothing()
+        .returning();
+      const pkgId = pkg?.id ?? (await tx.select().from(schema.examPackages).where(eq(schema.examPackages.slug, p.slug)))[0].id;
+      const existing = await tx.select().from(schema.examPackageQuestions).where(eq(schema.examPackageQuestions.packageId, pkgId));
+      if (existing.length === 0) {
+        await tx.insert(schema.examPackageQuestions).values(p.ids.map((code, i) => ({ packageId: pkgId, questionId: skbQuestionId[code], position: i + 1 })));
       }
     }
   });

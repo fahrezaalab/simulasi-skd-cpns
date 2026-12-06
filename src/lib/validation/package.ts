@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { JOB_LEVELS } from "@/config/categories";
 
 export const PACKAGE_KINDS = [
   { value: "full", label: "Simulasi SKD Lengkap" },
@@ -7,7 +8,15 @@ export const PACKAGE_KINDS = [
   { value: "tkp", label: "Latihan TKP" },
   { value: "tingkat_kesulitan", label: "Berdasarkan Tingkat Kesulitan" },
   { value: "lainnya", label: "Lainnya" },
+  { value: "skb_full", label: "SKB Full Test" },
+  { value: "skb_latihan", label: "Latihan SKB per kelompok" },
 ] as const;
+
+/** Jenis paket yang valid untuk tiap kategori ujian. */
+export const KINDS_BY_CATEGORY: Record<"SKD" | "SKB", string[]> = {
+  SKD: ["full", "twk", "tiu", "tkp", "tingkat_kesulitan", "lainnya"],
+  SKB: ["skb_full", "skb_latihan", "tingkat_kesulitan", "lainnya"],
+};
 
 export const DIFFICULTIES = ["mudah", "sedang", "sulit"] as const;
 export type PackageKind = (typeof PACKAGE_KINDS)[number]["value"];
@@ -35,7 +44,9 @@ export const packageSchema = z.object({
     .max(80, "Alamat paket maksimal 80 karakter.")
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Alamat hanya boleh huruf kecil, angka, dan tanda hubung."),
   description: z.string().trim().max(500, "Deskripsi maksimal 500 karakter."),
-  kind: z.enum(["full", "twk", "tiu", "tkp", "tingkat_kesulitan", "lainnya"], { error: "Pilih jenis paket." }),
+  category: z.enum(["SKD", "SKB"], { error: "Pilih kategori ujian." }),
+  kind: z.enum(["full", "twk", "tiu", "tkp", "tingkat_kesulitan", "lainnya", "skb_full", "skb_latihan"], { error: "Pilih jenis paket." }),
+  level: z.enum(["", ...JOB_LEVELS.map((j) => j.value)] as [string, ...string[]]),
   difficulty: z.enum(["", "mudah", "sedang", "sulit"]),
   durationMinutes: z.number({ error: "Durasi harus berupa angka." }).int("Durasi harus bilangan bulat.").min(1, "Durasi minimal 1 menit.").max(300, "Durasi maksimal 300 menit."),
   shuffleQuestions: z.boolean(),
@@ -45,6 +56,10 @@ export const packageSchema = z.object({
     .array(z.string().regex(UUID, "ID soal tidak valid."))
     .min(1, "Pilih minimal 1 soal.")
     .max(300, "Maksimal 300 soal per paket."),
+}).superRefine((d, ctx) => {
+  if (!KINDS_BY_CATEGORY[d.category].includes(d.kind)) {
+    ctx.addIssue({ code: "custom", path: ["kind"], message: `Jenis paket tidak sesuai dengan kategori ${d.category}.` });
+  }
 });
 
 export type PackageInput = z.infer<typeof packageSchema>;
@@ -54,6 +69,8 @@ export interface PackageFormValues {
   name: string;
   slug: string;
   description: string;
+  category: string;
+  level: string;
   kind: string;
   difficulty: string;
   durationMinutes: string;
@@ -69,6 +86,8 @@ export function formToPackageValues(fd: FormData): PackageFormValues {
     name: s("name"),
     slug: s("slug"),
     description: s("description"),
+    category: s("category") || "SKD",
+    level: s("level"),
     kind: s("kind"),
     difficulty: s("difficulty"),
     durationMinutes: s("durationMinutes"),

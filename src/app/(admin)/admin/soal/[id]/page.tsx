@@ -24,6 +24,9 @@ export default async function EditQuestionPage({ params }: PageProps<"/admin/soa
     body: q.body,
     explanation: q.explanation ?? "",
     tips: q.tips ?? "",
+    applicationExample: q.applicationExample ?? "",
+    reference: q.reference ?? "",
+    level: q.level ?? "",
     isActive: q.isActive ? "on" : "",
     correct: q.options.find((o) => o.isCorrect)?.label ?? "",
   };

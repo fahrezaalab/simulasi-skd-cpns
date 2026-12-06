@@ -218,6 +218,7 @@ export function ExamRoom({ payload }: { payload: ExamPayload }) {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4">
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-navy-950">{payload.packageName}</p>
+            <p className="truncate text-xs text-slate-600">{payload.participantName}</p>
             <p className="hidden items-center gap-1.5 text-xs text-slate-500 sm:flex" aria-live="polite">
               <Shield className="h-3 w-3" aria-hidden />
               {saveStatus === "saving" && "Menyimpan…"}
@@ -258,7 +259,7 @@ export function ExamRoom({ payload }: { payload: ExamPayload }) {
             <p className="text-sm font-semibold text-navy-700">
               Soal {index + 1} <span className="font-normal text-slate-500">dari {questions.length}</span>
             </p>
-            <span className="rounded-full bg-navy-50 px-2.5 py-1 text-xs font-semibold text-navy-700">{q.subject}</span>
+            <span className="rounded-full bg-navy-50 px-2.5 py-1 text-xs font-semibold text-navy-700">{q.subjectLabel}</span>
           </div>
 
           <div className="mt-4 whitespace-pre-line text-base leading-relaxed text-slate-900">{q.body}</div>

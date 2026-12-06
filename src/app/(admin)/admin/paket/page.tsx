@@ -7,6 +7,8 @@ import { FormAlert } from "@/components/auth/FormFields";
 import { buttonClasses } from "@/components/ui/Button";
 import { listPackages } from "@/lib/data/packages";
 import { kindLabel } from "@/lib/validation/package";
+import { SKB_CODES, SKD_CODES, SUBJECT_SHORT } from "@/config/categories";
+import { activeTotal } from "@/lib/data/packages";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Paket Simulasi" };
@@ -36,7 +38,7 @@ export default async function AdminPackagesPage({ searchParams }: PageProps<"/ad
           <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-4 py-3">Paket</th>
-              <th className="px-4 py-3">Soal (TWK/TIU/TKP)</th>
+              <th className="px-4 py-3">Soal (komposisi)</th>
               <th className="px-4 py-3">Durasi</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Aksi</th>
@@ -49,15 +51,16 @@ export default async function AdminPackagesPage({ searchParams }: PageProps<"/ad
               </tr>
             )}
             {packages.map((p) => {
-              const total = p.counts.TWK + p.counts.TIU + p.counts.TKP;
+              const total = activeTotal(p);
+              const comp = [...SKD_CODES, ...SKB_CODES].filter((c) => (p.counts[c] ?? 0) > 0).map((c) => `${SUBJECT_SHORT[c]} ${p.counts[c]}`).join(" / ");
               return (
                 <tr key={p.id} className="align-top">
                   <td className="px-4 py-3">
                     <p className="font-semibold text-navy-950">{p.name}</p>
-                    <p className="text-xs text-slate-500">{kindLabel(p.kind)}{p.difficulty ? ` · ${p.difficulty}` : ""} · /paket/{p.slug}</p>
+                    <p className="text-xs text-slate-500"><span className="font-semibold text-navy-700">{p.categoryCode}</span> · {kindLabel(p.kind)}{p.difficulty ? ` · ${p.difficulty}` : ""} · /paket/{p.slug}</p>
                   </td>
                   <td className="px-4 py-3 text-slate-700">
-                    <strong>{total}</strong> <span className="text-slate-500">({p.counts.TWK}/{p.counts.TIU}/{p.counts.TKP})</span>
+                    <strong>{total}</strong> <span className="text-slate-500">({comp})</span>
                     {p.totalAssigned !== total && <p className="text-xs text-amber-700">{p.totalAssigned - total} soal nonaktif</p>}
                   </td>
                   <td className="px-4 py-3 text-slate-700">{p.durationMinutes} menit</td>

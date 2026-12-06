@@ -4,7 +4,7 @@ import { eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { examPackageQuestions, examPackages, questions } from "@/db/schema";
+import { SKB_CATEGORY_ID, SKD_CATEGORY_ID, examPackageQuestions, examPackages, questions, subjects } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/session";
 import {
   formToPackageValues,
@@ -34,10 +34,18 @@ export async function savePackageAction(_prev: PackageFormState, formData: FormD
   const d = parsed.data;
   const questionIds = [...new Set(d.questionIds)];
 
-  // Semua soal harus benar-benar ada di bank soal.
-  const found = await db.select({ id: questions.id }).from(questions).where(inArray(questions.id, questionIds));
+  // Semua soal harus ada di bank soal dan berasal dari kategori yang sama dengan paket (SKD tidak bercampur SKB).
+  const categoryId = d.category === "SKB" ? SKB_CATEGORY_ID : SKD_CATEGORY_ID;
+  const found = await db
+    .select({ id: questions.id, categoryId: subjects.categoryId })
+    .from(questions)
+    .innerJoin(subjects, eq(subjects.id, questions.subjectId))
+    .where(inArray(questions.id, questionIds));
   if (found.length !== questionIds.length) {
     return { status: "error", fieldErrors: { questionIds: "Ada soal yang tidak ditemukan di bank soal. Muat ulang halaman lalu pilih lagi." }, values };
+  }
+  if (found.some((f) => f.categoryId !== categoryId)) {
+    return { status: "error", fieldErrors: { questionIds: `Paket ${d.category} hanya boleh berisi soal ${d.category}.` }, values };
   }
 
   const base = {
@@ -45,6 +53,8 @@ export async function savePackageAction(_prev: PackageFormState, formData: FormD
     name: d.name,
     description: d.description || null,
     kind: d.kind,
+    categoryId,
+    level: (d.level || null) as "ahli_pertama" | "ahli_muda" | "ahli_madya" | "ahli_utama" | null,
     difficulty: d.difficulty || null,
     durationMinutes: d.durationMinutes,
     shuffleQuestions: d.shuffleQuestions,
