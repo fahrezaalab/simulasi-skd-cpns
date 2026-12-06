@@ -7,12 +7,14 @@ import { skbPem } from "./skb-pem";
 import { skbEasyAna, skbEasyDat, skbEasyDb, skbEasyJar, skbEasyKem, skbEasyPem } from "./skb-level-easy";
 import { skbMasterAna, skbMasterDat, skbMasterDb, skbMasterJar, skbMasterKem, skbMasterPem } from "./skb-level-master";
 import { skbNormalAna, skbNormalDat, skbNormalDb, skbNormalJar, skbNormalKem, skbNormalPem } from "./skb-level-normal";
+import { skbHotsAna, skbHotsDb, skbHotsJar, skbHotsKem, skbHotsPem } from "./hots-skb";
 import type { SkbSeed } from "./skb-types";
 
 export const skbQuestions: SkbSeed[] = [
   ...skbPem, ...skbDb, ...skbJar, ...skbKem, ...skbAna, ...skbDat,
   ...skbEasyPem, ...skbEasyDb, ...skbEasyJar, ...skbEasyKem, ...skbEasyAna, ...skbEasyDat,
   ...skbNormalPem, ...skbNormalDb, ...skbNormalJar, ...skbNormalKem, ...skbNormalAna, ...skbNormalDat,
+  ...skbHotsPem, ...skbHotsDb, ...skbHotsJar, ...skbHotsKem, ...skbHotsAna,
   ...skbMasterPem, ...skbMasterDb, ...skbMasterJar, ...skbMasterKem, ...skbMasterAna, ...skbMasterDat,
 ];
 

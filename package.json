@@ -15,7 +15,8 @@
     "db:setup": "npm run db:migrate && npm run db:seed",
     "test": "tsx --conditions=react-server --test \"tests/*.test.ts\"",
     "db:seed-demo": "tsx scripts/seed-demo.ts",
-    "verify:mini": "tsx --conditions=react-server scripts/verify-mini-combos.mts"
+    "verify:mini": "tsx --conditions=react-server scripts/verify-mini-combos.mts",
+    "verify:full": "tsx --conditions=react-server scripts/verify-full-levels.mts"
   },
   "dependencies": {
     "better-auth": "^1.7.29",
